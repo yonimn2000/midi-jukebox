@@ -12,20 +12,21 @@ namespace MidiJukebox.Services
     {
         public void Scan()
         {
-            HashSet<string> existingFiles = db.Midis.Select(m => m.FileName).ToHashSet();
+            HashSet<string> filesInDb = db.Midis.Select(m => m.FileName).ToHashSet();
 
-            string[] files = Directory.GetFiles(options.Value.MidiFolder)
+            HashSet<string> files = Directory.GetFiles(options.Value.MidiFolder)
                 .Where(f => f.EndsWith(".mid", StringComparison.OrdinalIgnoreCase)
                          || f.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+                .ToHashSet();
 
+            HashSet<string> dbFilesToDelete = filesInDb.Except(files.Select(f => Path.GetFileNameWithoutExtension(f))).ToHashSet();
             ConcurrentBag<Midi> newMidis = new ConcurrentBag<Midi>();
 
             Parallel.ForEach(files, file =>
             {
                 string fileName = Path.GetFileNameWithoutExtension(file);
 
-                if (!existingFiles.Contains(fileName))
+                if (!filesInDb.Contains(fileName))
                 {
                     MidiFile midiFile = MidiFile.Read(file);
 
@@ -38,6 +39,7 @@ namespace MidiJukebox.Services
                 }
             });
 
+            db.Midis.RemoveRange(db.Midis.Where(m => dbFilesToDelete.Contains(m.FileName)));
             db.Midis.AddRange(newMidis);
             db.SaveChanges();
         }
