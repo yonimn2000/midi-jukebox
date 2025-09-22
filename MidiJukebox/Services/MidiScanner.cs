@@ -1,0 +1,72 @@
+﻿using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using Microsoft.Extensions.Options;
+using MidiJukebox.Classes;
+using MidiJukebox.Entities;
+using MidiJukebox.Options;
+using System.Collections.Concurrent;
+
+namespace MidiJukebox.Services
+{
+    public class MidiScanner(IOptions<MidiJukeboxOptions> options, AppDbContext db)
+    {
+        public void Scan()
+        {
+            HashSet<string> existingFiles = db.Midis.Select(m => m.FileName).ToHashSet();
+
+            string[] files = Directory.GetFiles(options.Value.MidiFolder)
+                .Where(f => f.EndsWith(".mid", StringComparison.OrdinalIgnoreCase)
+                         || f.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            ConcurrentBag<Midi> newMidis = new ConcurrentBag<Midi>();
+
+            Parallel.ForEach(files, file =>
+            {
+                string fileName = Path.GetFileNameWithoutExtension(file);
+
+                if (!existingFiles.Contains(fileName))
+                {
+                    MidiFile midiFile = MidiFile.Read(file);
+
+                    newMidis.Add(new Midi
+                    {
+                        FileName = fileName,
+                        Duration = (int)Math.Round(GetMidiDuration(midiFile)),
+                        PianoPercent = GetChannel1NoteOnPercent(midiFile),
+                    });
+                }
+            });
+
+            db.Midis.AddRange(newMidis);
+            db.SaveChanges();
+        }
+
+        private static double GetMidiDuration(MidiFile midiFile)
+        {
+            return midiFile.GetDuration<MetricTimeSpan>().TotalSeconds;
+        }
+
+        private static float GetChannel1NoteOnPercent(MidiFile midiFile)
+        {
+            long totalNoteOns = 0;
+            long channel1NoteOns = 0;
+
+            foreach (var track in midiFile.GetTrackChunks())
+            {
+                foreach (var midiEvent in track.Events)
+                {
+                    if (midiEvent is NoteOnEvent noteOn && noteOn.Velocity > 0)
+                    {
+                        totalNoteOns++;
+
+                        if (noteOn.Channel == 0) // Channel 1 is index 0
+                            channel1NoteOns++;
+                    }
+                }
+            }
+
+            return totalNoteOns == 0 ? 0f : (float)channel1NoteOns / totalNoteOns;
+        }
+    }
+}

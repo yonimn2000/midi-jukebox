@@ -1,0 +1,94 @@
+﻿@page "/"
+@using Microsoft.EntityFrameworkCore
+@using MidiJukebox.Classes
+@using MidiJukebox.Entities
+@inject AppDbContext Db
+
+<PageTitle>Home</PageTitle>
+
+<MudTable ServerData=ServerReload Dense Hover @ref=Table>
+    <ToolBarContent>
+        <MudText Typo=Typo.h6>Files</MudText>
+        <MudSpacer />
+        <MudTextField T=string @bind-Value=SearchString
+                      TextChanged=@(s => OnSearch(s))
+                      Immediate
+                      Clearable
+                      Placeholder="Search"
+                      Adornment=Adornment.Start
+                      AdornmentIcon=@Icons.Material.Filled.Search
+                      Class="mt-0" />
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh><MudTableSortLabel SortLabel="Name" T=Midi>Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="Duration" T=Midi>Duration</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="Piano" T=Midi>Piano</MudTableSortLabel></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Name">@GetDisplayName(context)</MudTd>
+        <MudTd DataLabel="Duration">@GetDurationString(context)</MudTd>
+        <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudText>No matching records found</MudText>
+    </NoRecordsContent>
+    <LoadingContent>
+        <MudText>Loading...</MudText>
+    </LoadingContent>
+    <PagerContent>
+        <MudTablePager />
+    </PagerContent>
+</MudTable>
+
+@code
+{
+    private MudTable<Midi> Table { get; set; } = default!;
+    private string? SearchString { get; set; }
+    private System.Timers.Timer? DebounceTimer { get; set; }
+
+    private async Task<TableData<Midi>> ServerReload(TableState state, CancellationToken token)
+    {
+        HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
+            : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .ToHashSet();
+
+        IQueryable<Midi> data = Db.Midis
+            .Where(m => searchTokens.All(token => (m.CustomName ?? m.FileName).ToLower().Contains(token)));
+
+        data = state.SortLabel switch
+        {
+            "Name" => data.OrderByDirection(state.SortDirection, m => (m.CustomName ?? m.FileName).ToLower()),
+            "Duration" => data.OrderByDirection(state.SortDirection, m => m.Duration),
+            "Piano" => data.OrderByDirection(state.SortDirection, m => m.PianoPercent),
+            _ => data,
+        };
+
+        return new TableData<Midi>()
+        {
+            TotalItems = await data.CountAsync(),
+            Items = await data.Skip(state.Page * state.PageSize).Take(state.PageSize).ToListAsync(),
+        };
+    }
+
+    private void OnSearch(string text)
+    {
+        // Reset timer if user keeps typing.
+        DebounceTimer?.Stop();
+        DebounceTimer?.Dispose();
+
+        DebounceTimer = new System.Timers.Timer(500);
+        DebounceTimer.Elapsed += async (s, e) =>
+        {
+            DebounceTimer.Stop();
+            DebounceTimer.Dispose();
+            await InvokeAsync(() => Table.ReloadServerData());
+        };
+
+        DebounceTimer.Start();
+    }
+
+    private static string GetDisplayName(Midi midi) => string.IsNullOrWhiteSpace(midi.CustomName) ? midi.FileName : midi.CustomName;
+    private static string GetDurationString(Midi midi) => TimeSpan.FromSeconds(midi.Duration).ToString(midi.Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+    private static string GetPianoPercentString(Midi midi) => $"{midi.PianoPercent:P0}";
+}
