@@ -13,8 +13,8 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddMudServices();
 builder.Services.Configure<MidiJukeboxOptions>(builder.Configuration.GetSection("MidiJukebox"));
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddScoped<MidiScanner>();
+builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddSingleton<MidiScanner>();
 
 var app = builder.Build();
 

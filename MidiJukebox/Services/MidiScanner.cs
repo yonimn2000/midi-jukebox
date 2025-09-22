@@ -1,5 +1,6 @@
 ﻿using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MidiJukebox.Classes;
 using MidiJukebox.Entities;
@@ -8,10 +9,26 @@ using System.Collections.Concurrent;
 
 namespace MidiJukebox.Services
 {
-    public class MidiScanner(IOptions<MidiJukeboxOptions> options, AppDbContext db, ILogger<MidiScanner> logger)
+    public class MidiScanner(IOptions<MidiJukeboxOptions> options, IDbContextFactory<AppDbContext> dbContextFactory, ILogger<MidiScanner> logger)
     {
+        public bool IsScanning { get; set; }
+
+        public event Action? ScanCompleted;
+
+        public async Task ScanAsync() => await Task.Run(Scan);
+
         public void Scan()
         {
+            if (IsScanning)
+            {
+                logger.LogInformation("Scan already in progress, skipping.");
+                return;
+            }
+
+            IsScanning = true;
+
+            using AppDbContext db = dbContextFactory.CreateDbContext();
+
             HashSet<string> filesInDb = db.Midis.Select(m => m.FileName).ToHashSet();
 
             HashSet<string> files = Directory.GetFiles(options.Value.MidiFolder)
@@ -57,11 +74,14 @@ namespace MidiJukebox.Services
                 }
             });
 
-            logger.LogInformation("Found {NewCount} new MIDI files, removing {DeleteCount} deleted files from database.", newMidis.Count, dbFilesToDelete.Count);
-
             db.Midis.RemoveRange(db.Midis.Where(m => dbFilesToDelete.Contains(m.FileName)));
             db.Midis.AddRange(newMidis);
             db.SaveChanges();
+
+            logger.LogInformation("Found {NewCount} new MIDI files, removed {DeleteCount} deleted files from database.", newMidis.Count, dbFilesToDelete.Count);
+
+            IsScanning = false;
+            ScanCompleted?.Invoke();
         }
 
         private static double GetMidiDuration(MidiFile midiFile)
