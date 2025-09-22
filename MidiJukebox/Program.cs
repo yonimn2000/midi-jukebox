@@ -15,6 +15,7 @@ builder.Services.AddMudServices();
 builder.Services.Configure<MidiJukeboxOptions>(builder.Configuration.GetSection("MidiJukebox"));
 builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddSingleton<MidiScanner>();
+builder.Services.AddSingleton<MidiPlayer>();
 
 var app = builder.Build();
 
