@@ -8,7 +8,7 @@ using System.Collections.Concurrent;
 
 namespace MidiJukebox.Services
 {
-    public class MidiScanner(IOptions<MidiJukeboxOptions> options, AppDbContext db)
+    public class MidiScanner(IOptions<MidiJukeboxOptions> options, AppDbContext db, ILogger<MidiScanner> logger)
     {
         public void Scan()
         {
@@ -20,24 +20,44 @@ namespace MidiJukebox.Services
                 .ToHashSet();
 
             HashSet<string> dbFilesToDelete = filesInDb.Except(files.Select(f => Path.GetFileNameWithoutExtension(f))).ToHashSet();
-            ConcurrentBag<Midi> newMidis = new ConcurrentBag<Midi>();
+
+            ConcurrentBag<Midi> newMidis = [];
+
+            string errorFolder = Path.Combine(options.Value.MidiFolder, "Error");
+
+            Directory.CreateDirectory(errorFolder);
 
             Parallel.ForEach(files, file =>
             {
                 string fileName = Path.GetFileNameWithoutExtension(file);
 
-                if (!filesInDb.Contains(fileName))
+                try
                 {
-                    MidiFile midiFile = MidiFile.Read(file);
-
-                    newMidis.Add(new Midi
+                    if (!filesInDb.Contains(fileName))
                     {
-                        FileName = fileName,
-                        Duration = (int)Math.Round(GetMidiDuration(midiFile)),
-                        PianoPercent = GetChannel1NoteOnPercent(midiFile),
-                    });
+                        MidiFile midiFile = MidiFile.Read(file);
+
+                        newMidis.Add(new Midi
+                        {
+                            FileName = fileName,
+                            Duration = (int)Math.Round(GetMidiDuration(midiFile)),
+                            PianoPercent = GetChannel1NoteOnPercent(midiFile),
+                        });
+                    }
+                }
+                catch (Exception e)
+                {
+                    logger.LogWarning("Error reading MIDI file {FileName}, skipping: {Error}", file, e.Message);
+
+                    // Move file to Error folder.
+                    string destFile = Path.Combine(errorFolder, Path.GetFileName(file));
+
+                    if (!File.Exists(destFile))
+                        File.Move(file, destFile);
                 }
             });
+
+            logger.LogInformation("Found {NewCount} new MIDI files, removing {DeleteCount} deleted files from database.", newMidis.Count, dbFilesToDelete.Count);
 
             db.Midis.RemoveRange(db.Midis.Where(m => dbFilesToDelete.Contains(m.FileName)));
             db.Midis.AddRange(newMidis);
