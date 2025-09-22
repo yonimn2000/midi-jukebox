@@ -6,7 +6,7 @@
 
 <PageTitle>Home</PageTitle>
 
-<MudTable ServerData=ServerReload Dense Hover @ref=Table>
+<MudTable ServerData=ServerReload Dense Hover Striped Bordered @ref=Table>
     <ToolBarContent>
         <MudText Typo=Typo.h6>Files</MudText>
         <MudSpacer />
@@ -61,7 +61,10 @@
             "Name" => data.OrderByDirection(state.SortDirection, m => (m.CustomName ?? m.FileName).ToLower()),
             "Duration" => data.OrderByDirection(state.SortDirection, m => m.Duration),
             "Piano" => data.OrderByDirection(state.SortDirection, m => m.PianoPercent),
-            _ => data,
+            _ => data
+                    .OrderByDescending(m => m.PianoPercent)
+                    .ThenByDescending(m => m.Duration)
+                    .ThenBy(m => (m.CustomName ?? m.FileName).ToLower()),
         };
 
         return new TableData<Midi>()
