@@ -3,6 +3,7 @@
 @using MidiJukebox.Classes
 @using MidiJukebox.Entities
 @inject AppDbContext Db
+@inject MidiPlayer Player
 
 <PageTitle>Home</PageTitle>
 
@@ -23,11 +24,13 @@
         <MudTh><MudTableSortLabel SortLabel="Name" T=Midi>Name</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortLabel="Duration" T=Midi>Duration</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortLabel="Piano" T=Midi>Piano</MudTableSortLabel></MudTh>
+        <MudTh>Play</MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name">@GetDisplayName(context)</MudTd>
         <MudTd DataLabel="Duration">@GetDurationString(context)</MudTd>
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
+        <MudTd DataLabel="Play"><MudButton OnClick="(m => Player.Play(context.MidiFileID))">Play</MudButton></MudTd>
     </RowTemplate>
     <NoRecordsContent>
         <MudText>No matching records found</MudText>

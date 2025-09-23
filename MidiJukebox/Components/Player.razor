@@ -1,0 +1,74 @@
+﻿@inject MidiPlayer MidiPlayer
+
+<MudPaper Class="pa-2 d-flex flex-column align-center justify-center" Elevation="3" Rounded="false">
+    <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@MidiPlayer.CurrentFileName</MudText>
+
+    <!-- Progress with time -->
+    <div class="d-flex align-center justify-center" style="width: 100%; max-width: 700px;">
+        <MudText Typo="Typo.caption" Class="mr-2">@FormatTime(MidiPlayer.CurrentPosition)</MudText>
+        <MudSlider T=double @bind-Value="Progress" Min="0" Max="1" Step="0.001" Class="flex-grow-1 mx-2" Variant="Variant.Filled" />
+        <MudText Typo="Typo.caption" Class="ml-2">@FormatTime(MidiPlayer.CurrentDuration)</MudText>
+    </div>
+
+    <!-- Player Controls -->
+    <div class="d-flex justify-center align-center">
+        <MudIconButton Icon="@LoopIcon" Color="@LoopColor" OnClick="ToggleLoop" />
+        <MudIconButton Icon="@Icons.Material.Filled.SkipPrevious" OnClick="Previous" />
+        <MudIconButton Icon="@PlayPauseIcon" OnClick="TogglePlayPause" />
+        <MudIconButton Icon="@Icons.Material.Filled.SkipNext" OnClick="Next" />
+        <MudIconButton Icon="@ShuffleIcon" Color="@ShuffleColor" OnClick="ToggleShuffle" />
+    </div>
+</MudPaper>
+
+@code
+{
+    // Player state
+    public double Progress
+    {
+        get => MidiPlayer.CurrentDuration.HasValue && MidiPlayer.CurrentPosition.HasValue && MidiPlayer.CurrentDuration?.TotalSeconds > 0
+            ? (MidiPlayer.CurrentPosition.Value.TotalSeconds / MidiPlayer.CurrentDuration.Value.TotalSeconds)
+            : 0;
+        set
+        {
+            if (MidiPlayer.CurrentDuration.HasValue)
+            {
+                MidiPlayer.Seek(TimeSpan.FromSeconds(value * MidiPlayer.CurrentDuration.Value.TotalSeconds));
+            }
+        }
+    }
+
+    public bool Shuffle { get; set; } = false;
+
+    // Track info
+    public TimeSpan Position { get; set; } = TimeSpan.Zero;
+    public TimeSpan Duration { get; set; } = TimeSpan.FromMinutes(4);
+
+    // Computed properties
+    public string PlayPauseIcon => MidiPlayer.IsPlaying ? Icons.Material.Filled.Pause : Icons.Material.Filled.PlayArrow;
+    public string ShuffleIcon => Icons.Material.Filled.Shuffle;
+    public string LoopIcon => Icons.Material.Filled.Repeat;
+    public Color ShuffleColor => Shuffle ? Color.Primary : Color.Default;
+    public Color LoopColor => MidiPlayer.Loop ? Color.Primary : Color.Default;
+
+    // Actions
+    public void TogglePlayPause() { /* logic */ }
+    public void Previous() { /* Previous track logic */ }
+    public void Next() { /* Next track logic */ }
+    public void ToggleShuffle() => Shuffle = !Shuffle;
+    public void ToggleLoop() => MidiPlayer.Loop = !MidiPlayer.Loop;
+
+    private string FormatTime(TimeSpan? time)
+        => time.HasValue ? time.Value.ToString(time.Value.TotalSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss") : "0:00";
+
+    protected override void OnInitialized()
+    {
+        // Initialize player state, subscribe to events, etc.
+        MidiPlayer.StateChanged += OnPlayerStateChanged;
+        MidiPlayer.ProgressChanged += OnPlayerStateChanged;
+    }
+
+    private void OnPlayerStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+}
