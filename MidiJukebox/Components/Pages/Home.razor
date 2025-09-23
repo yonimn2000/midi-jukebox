@@ -30,7 +30,7 @@
         <MudTd DataLabel="Name">@GetDisplayName(context)</MudTd>
         <MudTd DataLabel="Duration">@GetDurationString(context)</MudTd>
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
-        <MudTd DataLabel="Play"><MudButton OnClick="(m => Player.Play(context.MidiFileID))">Play</MudButton></MudTd>
+        <MudTd DataLabel="Play"><MudIconButton Icon=@Icons.Material.Filled.PlayArrow Size=Size.Small OnClick="(m => Player.Play(context.MidiFileID))" title="Play" /></MudTd>
     </RowTemplate>
     <NoRecordsContent>
         <MudText>No matching records found</MudText>
