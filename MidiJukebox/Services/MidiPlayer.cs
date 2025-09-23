@@ -9,11 +9,10 @@ using MidiJukebox.Options;
 
 namespace MidiJukebox.Services
 {
-    public class MidiPlayer(IOptions<MidiJukeboxOptions> options, 
-        IDbContextFactory<AppDbContext> dbContextFactory, 
+    public class MidiPlayer(IOptions<MidiJukeboxOptions> options,
+        IDbContextFactory<AppDbContext> dbContextFactory,
         ILogger<MidiPlayer> logger) : IDisposable
     {
-
         private Playback? Playback { get; set; }
         private OutputDevice? FallbackDevice { get; set; }
         private Dictionary<int, List<OutputDevice>>? ChannelOutputDevices { get; set; }
@@ -31,9 +30,8 @@ namespace MidiJukebox.Services
         public string? CurrentFileName { get; private set; }
         public TimeSpan? CurrentPosition { get; set; }
         public TimeSpan? CurrentDuration { get; set; }
+        public int? CurrentPlaylistID { get; set; }
 
-        public event Action? ProgressChanged;
-        public event Action? PlaybackFinished;
         public event Action? StateChanged;
 
         public void Play(int midiID)
@@ -49,8 +47,6 @@ namespace MidiJukebox.Services
 
             string midiPath = Path.Combine(options.Value.MidiFolder, midi.FileName);
 
-            CurrentFileName = midi.DisplayName;
-
             // Append the extension of either .mid or .midi if it exists.
             midiPath = File.Exists(midiPath + ".mid") ? midiPath + ".mid" :
                        File.Exists(midiPath + ".midi") ? midiPath + ".midi" :
@@ -61,6 +57,32 @@ namespace MidiJukebox.Services
 
             MidiFile midiFile = MidiFile.Read(midiPath);
 
+            CurrentFileName = midi.DisplayName;
+
+            InitializeOutputDevices();
+
+            try
+            {
+                Playback = midiFile.GetPlayback();
+                CurrentPosition = TimeSpan.Zero;
+                CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
+                
+                Playback.EventPlayed += GetEventPlayedHandler;
+                Playback.Finished += GetPlaybackFinishedHandler;
+
+                Playback.Start();
+            }
+            catch (Exception)
+            {
+                logger.LogError("Error during playback of MIDI file {FileName}", midiPath);
+                throw;
+            }
+
+            StateChanged?.Invoke();
+        }
+
+        private void InitializeOutputDevices()
+        {
             FallbackDevice = OutputDevice.GetByName(options.Value.MidiFallbackDevice);
             ChannelOutputDevices = [];
 
@@ -81,61 +103,41 @@ namespace MidiJukebox.Services
                     }
                 }
             }
+        }
+
+        private void GetPlaybackFinishedHandler(object? sender, EventArgs e)
+        {
+            MoveToStart();
+        }
+
+        private void GetEventPlayedHandler(object? sender, MidiEventPlayedEventArgs e)
+        {
+            if (Playback == null || !Playback.IsRunning)
+                return;
 
             try
             {
-                //SilenceAllDevices();
-
-                // Create playback without assigning a device (we will route manually)
-                Playback = midiFile.GetPlayback();
-                CurrentPosition = new TimeSpan();
-                CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
-
-                // Handle each event
-                Playback.EventPlayed += (sender, e) =>
+                if (e.Event is ChannelEvent ce)
                 {
-                    if (!Playback.IsRunning)
-                        return;
-
-                    try
-                    {
-                        if (e.Event is ChannelEvent ce)
-                        {
-                            if (ChannelOutputDevices.TryGetValue(ce.Channel + 1, out List<OutputDevice>? devices)) // MIDI channels are 1-16, DryWetMidi uses 0-15.
-                                foreach (OutputDevice device in devices)
-                                    device.SendEvent(ce);
-                            else
-                                FallbackDevice.SendEvent(ce);
-                        }
-                        else
-                        {
-                            // Non-channel events (like meta events), send to fallback.
-                            FallbackDevice.SendEvent(e.Event);
-                        }
-
-                        CurrentPosition = TimeSpan.FromMilliseconds(Playback.GetCurrentTime<MetricTimeSpan>().TotalMilliseconds);
-                        ProgressChanged?.Invoke();
-                    }
-                    catch (Exception)
-                    {
-                        Stop();
-                    }
-                };
-
-                Playback.Finished += (sender, e) =>
+                    // MIDI channels are 1-16, DryWetMidi uses 0-15.
+                    if (ChannelOutputDevices?.TryGetValue(ce.Channel + 1, out List<OutputDevice>? devices) ?? false)
+                        foreach (OutputDevice device in devices)
+                            device.SendEvent(ce);
+                    else
+                        FallbackDevice?.SendEvent(ce);
+                }
+                else
                 {
-                    PlaybackFinished?.Invoke();
-                };
+                    FallbackDevice?.SendEvent(e.Event); // Non-channel events (like meta events), send to fallback.
+                }
 
-                Playback.Start();
+                CurrentPosition = TimeSpan.FromMilliseconds(Playback.GetCurrentTime<MetricTimeSpan>().TotalMilliseconds);
+                StateChanged?.Invoke();
             }
             catch (Exception)
             {
-                logger.LogError("Error during playback of MIDI file {FileName}", midiPath);
-                throw;
+                Stop();
             }
-
-            StateChanged?.Invoke();
         }
 
         public void SilenceAllDevices()
@@ -148,40 +150,74 @@ namespace MidiJukebox.Services
 
         public void Stop()
         {
-            if (Playback != null && Playback.IsRunning)
-            {
-                CurrentFileName = null;
-                Playback.Stop();
-                //SilenceAllDevices();
-                StateChanged?.Invoke();
-            }
+            CurrentFileName = null;
+
+            Pause();
+            FallbackDevice?.Dispose();
+
+            foreach (OutputDevice? device in ChannelOutputDevices?.Values.SelectMany(x => x).Distinct() ?? [])
+                device.Dispose();
         }
 
-        /*public void Pause()
+        public void TogglePlayPause()
         {
-            if (Playback != null && Playback.IsRunning)
-                Playback.Stop();
-        }*/
+            if (Playback == null)
+                return;
+
+            if (Playback.IsRunning)
+                Pause();
+            else
+                Resume();
+        }
+
+        public void Resume()
+        {
+            if (Playback == null || Playback.IsRunning)
+                return;
+
+            Playback.Start();
+            StateChanged?.Invoke();
+        }
+
+        public void Pause()
+        {
+            if (Playback == null || !Playback.IsRunning)
+                return;
+
+            Playback.Stop();
+            SilenceAllDevices();
+            StateChanged?.Invoke();
+        }
 
         public void Seek(TimeSpan position)
         {
-            if (Playback != null)
+            if (Playback == null)
+                return;
+
+            SilenceAllDevices();
+            Playback.MoveToTime(new MetricTimeSpan(position));
+            CurrentPosition = position;
+            StateChanged?.Invoke();
+        }
+
+        public void MoveToStart() => Seek(TimeSpan.Zero);
+
+        public void Previous()
+        {
+            if (!CurrentPlaylistID.HasValue || CurrentPosition > TimeSpan.FromSeconds(3))
             {
-                SilenceAllDevices();
-                Playback.MoveToTime(new MetricTimeSpan(position));
-                CurrentPosition = position;
-                ProgressChanged?.Invoke();
+                MoveToStart();
             }
+        }
+
+        public void Next()
+        {
+
         }
 
         public void Dispose()
         {
             Stop();
-
-            FallbackDevice?.Dispose();
-
-            foreach (OutputDevice? device in ChannelOutputDevices?.Values.SelectMany(x => x).Distinct() ?? [])
-                device.Dispose();
 
             Playback?.Dispose();
             //GC.SuppressFinalize(this);
