@@ -16,7 +16,7 @@ namespace MidiJukebox.Services
 
         private Playback? Playback { get; set; }
         private OutputDevice? FallbackDevice { get; set; }
-        private Dictionary<int, OutputDevice>? OutputDevices { get; set; }
+        private Dictionary<int, List<OutputDevice>>? ChannelOutputDevices { get; set; }
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
         public bool Loop
@@ -60,21 +60,27 @@ namespace MidiJukebox.Services
                 return;
 
             MidiFile midiFile = MidiFile.Read(midiPath);
-            FallbackDevice = OutputDevice.GetByName(options.Value.MidiFallbackDevice);
 
-            OutputDevices = options.Value.MidiChannelRedirects
-                .ToDictionary(kvp => kvp.Key, kvp =>
+            FallbackDevice = OutputDevice.GetByName(options.Value.MidiFallbackDevice);
+            ChannelOutputDevices = [];
+
+            foreach (KeyValuePair<string, List<int>> deviceChannels in options.Value.MidiDeviceChannelRedirects)
+            {
+                foreach (int channel in deviceChannels.Value)
                 {
-                    OutputDevice? outputDevice = OutputDevice.GetAll().FirstOrDefault(d => d.Name == kvp.Value);
+                    OutputDevice? outputDevice = OutputDevice.GetAll().FirstOrDefault(d => d.Name == deviceChannels.Key);
 
                     if (outputDevice == null)
+                        logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", deviceChannels.Key, options.Value.MidiFallbackDevice);
+                    else
                     {
-                        outputDevice = FallbackDevice;
-                        logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", kvp.Value, options.Value.MidiFallbackDevice);
-                    }
+                        if (!ChannelOutputDevices.ContainsKey(channel))
+                            ChannelOutputDevices[channel] = [];
 
-                    return outputDevice;
-                });
+                        ChannelOutputDevices[channel].Add(outputDevice);
+                    }
+                }
+            }
 
             try
             {
@@ -95,8 +101,9 @@ namespace MidiJukebox.Services
                     {
                         if (e.Event is ChannelEvent ce)
                         {
-                            if (OutputDevices.TryGetValue(ce.Channel + 1, out var device)) // MIDI channels are 1-16, DryWetMidi uses 0-15.
-                                device.SendEvent(ce);
+                            if (ChannelOutputDevices.TryGetValue(ce.Channel + 1, out List<OutputDevice>? devices)) // MIDI channels are 1-16, DryWetMidi uses 0-15.
+                                foreach (OutputDevice device in devices)
+                                    device.SendEvent(ce);
                             else
                                 FallbackDevice.SendEvent(ce);
                         }
@@ -135,7 +142,7 @@ namespace MidiJukebox.Services
         {
             FallbackDevice?.TurnAllNotesOff();
 
-            foreach (OutputDevice device in OutputDevices?.Values.Distinct() ?? [])
+            foreach (OutputDevice device in ChannelOutputDevices?.Values.SelectMany(x => x).Distinct() ?? [])
                 device.TurnAllNotesOff();
         }
 
@@ -173,10 +180,10 @@ namespace MidiJukebox.Services
 
             FallbackDevice?.Dispose();
 
-            foreach (OutputDevice? device in OutputDevices?.Values.Distinct() ?? [])
+            foreach (OutputDevice? device in ChannelOutputDevices?.Values.SelectMany(x => x).Distinct() ?? [])
                 device.Dispose();
 
-            Playback.Dispose();
+            Playback?.Dispose();
             //GC.SuppressFinalize(this);
         }
     }
