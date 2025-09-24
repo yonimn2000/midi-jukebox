@@ -1,0 +1,64 @@
+﻿@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo=Typo.h6>Add song to playlists</MudText>
+        <MudList SelectionMode=SelectionMode.MultiSelection @bind-SelectedValues=SelectedPlaylists>
+            @foreach (Playlist playlist in AllPlaylists)
+            {
+                <MudListItem Value=@playlist.PlaylistID>@playlist.Name</MudListItem>
+            }
+        </MudList>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color=Color.Secondary Variant=Variant.Text OnClick=Cancel>Cancel</MudButton>
+        <MudButton Color=Color.Primary Variant=Variant.Filled OnClick=Confirm>Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code
+{
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    [Parameter]
+    public int MidiID { get; set; }
+
+    private List<Playlist> AllPlaylists { get; set; } = new();
+    private IReadOnlyCollection<int> SelectedPlaylists { get; set; } = new HashSet<int>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        AllPlaylists = await Db.Playlists.Include(p => p.PlaylistMidis).OrderBy(p => p.Name).ToListAsync();
+
+        var existing = AllPlaylists
+            .Where(p => p.PlaylistMidis.Any(ps => ps.MidiID == MidiID))
+            .Select(p => p.PlaylistID);
+
+        SelectedPlaylists = new HashSet<int>(existing);
+    }
+
+    private async Task Confirm()
+    {
+        List<PlaylistMidi> existing = Db.PlaylistMidis.Where(ps => ps.MidiID == MidiID).ToList();
+
+        Db.PlaylistMidis.RemoveRange(existing.Where(ps => !SelectedPlaylists.Contains(ps.PlaylistID)));
+
+        foreach (var pid in SelectedPlaylists.Except(existing.Select(ps => ps.PlaylistID)))
+        {
+            Db.PlaylistMidis.Add(new PlaylistMidi
+            {
+                PlaylistID = pid,
+                MidiID = MidiID,
+                Order = Db.PlaylistMidis.Where(ps => ps.PlaylistID == pid).Max(ps => (int?)ps.Order) + 1 ?? 0
+            });
+        }
+
+        await Db.SaveChangesAsync();
+        MudDialog?.Close();
+    }
+
+    private void Cancel() => MudDialog?.Cancel();
+}

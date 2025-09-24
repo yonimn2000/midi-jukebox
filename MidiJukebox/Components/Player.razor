@@ -5,7 +5,7 @@
 
     <div class="d-flex align-center justify-center" style="width: 100%; max-width: 700px;">
         <MudText Typo="Typo.caption" Class="mr-2">@FormatTime(MidiPlayer.CurrentPosition)</MudText>
-        <MudSlider T=double @bind-Value="Progress" Min="0" Max="1" Step="0.001" Class="flex-grow-1 mx-2" Variant="Variant.Filled" />
+        <MudSlider T=double Disabled=!MidiPlayer.CurrentDuration.HasValue @bind-Value="Progress" Min="0" Max="1" Step="0.001" Class="flex-grow-1 mx-2" Variant="Variant.Filled" />
         <MudText Typo="Typo.caption" Class="ml-2">@FormatTime(MidiPlayer.CurrentDuration)</MudText>
     </div>
 

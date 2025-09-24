@@ -1,13 +1,12 @@
 ﻿@page "/"
 @using Microsoft.EntityFrameworkCore
-@using MidiJukebox.Classes
-@using MidiJukebox.Entities
 @inject AppDbContext Db
 @inject MidiPlayer Player
+@inject IDialogService DialogService
 
 <PageTitle>Home</PageTitle>
 
-<MudTable ServerData=ServerReload Dense Hover Striped Bordered @ref=Table>
+<MudTable ServerData=ServerReload Dense Hover Striped @ref=Table>
     <ToolBarContent>
         <MudText Typo=Typo.h6>Files</MudText>
         <MudSpacer />
@@ -24,13 +23,16 @@
         <MudTh><MudTableSortLabel SortLabel="Name" T=Midi>Name</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortLabel="Duration" T=Midi>Duration</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortLabel="Piano" T=Midi>Piano</MudTableSortLabel></MudTh>
-        <MudTh>Play</MudTh>
+        <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name">@GetDisplayName(context)</MudTd>
         <MudTd DataLabel="Duration">@GetDurationString(context)</MudTd>
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
-        <MudTd DataLabel="Play"><MudIconButton Icon=@Icons.Material.Filled.PlayArrow Size=Size.Small OnClick="(m => Player.Play(context.MidiFileID))" title="Play" /></MudTd>
+        <MudTd DataLabel="Actions">
+            <MudIconButton Icon=@Icons.Material.Filled.PlayArrow OnClick="(m => Player.Play(context.MidiFileID))" title="Play" />
+            <MudIconButton Icon=@Icons.Material.Filled.PlaylistAdd OnClick="(m => OpenAddToPlaylistDialog(context.MidiFileID))" title="Add to playlist" />
+        </MudTd>
     </RowTemplate>
     <NoRecordsContent>
         <MudText>No matching records found</MudText>
@@ -92,6 +94,13 @@
         };
 
         DebounceTimer.Start();
+    }
+
+    private async Task OpenAddToPlaylistDialog(int midiID)
+    {
+        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.MidiID, midiID } };
+        var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
+        var result = await dialog.Result;
     }
 
     private static string GetDisplayName(Midi midi) => string.IsNullOrWhiteSpace(midi.CustomName) ? midi.FileName : midi.CustomName;
