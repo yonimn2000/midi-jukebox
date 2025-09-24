@@ -18,19 +18,11 @@ namespace MidiJukebox.Services
         private Dictionary<int, List<OutputDevice>>? ChannelOutputDevices { get; set; }
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
-        public bool Loop
-        {
-            get => Playback?.Loop ?? false;
-            set
-            {
-                if (Playback != null)
-                    Playback.Loop = value;
-            }
-        }
-        public string? CurrentFileName { get; private set; }
-        public TimeSpan? CurrentPosition { get; set; }
-        public TimeSpan? CurrentDuration { get; set; }
-        public int? CurrentPlaylistID { get; set; }
+        public bool Loop { get; set; }
+        public Midi? CurrentMidi { get; private set; }
+        public TimeSpan? CurrentPosition { get; private set; }
+        public TimeSpan? CurrentDuration { get; private set; }
+        public List<int> MidiQueue { get; private set; } = [];
 
         public event Action? StateChanged;
 
@@ -57,7 +49,7 @@ namespace MidiJukebox.Services
 
             MidiFile midiFile = MidiFile.Read(midiPath);
 
-            CurrentFileName = midi.DisplayName;
+            CurrentMidi = midi;
 
             InitializeOutputDevices();
 
@@ -107,7 +99,12 @@ namespace MidiJukebox.Services
 
         private void GetPlaybackFinishedHandler(object? sender, EventArgs e)
         {
-            MoveToStart();
+            if (HasNext())
+                Next();
+            else if (Loop && MidiQueue.Count != 0)
+                PlayQueue();
+            else
+                Stop();
         }
 
         private void GetEventPlayedHandler(object? sender, MidiEventPlayedEventArgs e)
@@ -150,7 +147,9 @@ namespace MidiJukebox.Services
 
         public void Stop()
         {
-            CurrentFileName = null;
+            CurrentMidi = null;
+            CurrentDuration = null;
+            CurrentPosition = null;
 
             Pause();
             FallbackDevice?.Dispose();
@@ -204,15 +203,78 @@ namespace MidiJukebox.Services
 
         public void Previous()
         {
-            if (!CurrentPlaylistID.HasValue || CurrentPosition > TimeSpan.FromSeconds(3))
-            {
+            if (MidiQueue.Count <= 1 || CurrentPosition > TimeSpan.FromSeconds(3))
                 MoveToStart();
-            }
+            else
+                Play(MidiQueue[Math.Max(0, MidiQueue.IndexOf(CurrentMidi!.MidiFileID) - 1)]);
         }
+
+        public bool HasNext() => MidiQueue.Count > 0 && CurrentMidi != null && MidiQueue.IndexOf(CurrentMidi.MidiFileID) < MidiQueue.Count - 1;
 
         public void Next()
         {
+            if (!HasNext())
+                return;
 
+            Play(MidiQueue[MidiQueue.IndexOf(CurrentMidi!.MidiFileID) + 1]);
+        }
+
+        public void EnqueueMidi(int midiID)
+        {
+            // Always add midi to the end.
+            DequeueMidi(midiID);
+            MidiQueue.Add(midiID);
+        }
+
+        public void DequeueMidi(int midiID)
+        {
+            MidiQueue.Remove(midiID);
+        }
+
+        public void ClearQueue()
+        {
+            MidiQueue.Clear();
+        }
+
+        public void ShuffleQueue()
+        {
+            Random rng = new();
+            int? currentMidiID = CurrentMidi?.MidiFileID;
+            List<int> newQueue = [];
+
+            // Add current file to start of queue.
+            if (currentMidiID.HasValue)
+                newQueue.Add(currentMidiID.Value);
+
+            newQueue.AddRange(MidiQueue.Where(q => currentMidiID != q).OrderBy(x => rng.Next()));
+
+            MidiQueue = newQueue;
+        }
+
+        public void EnqueuePlaylist(int playlistID)
+        {
+            using AppDbContext db = dbContextFactory.CreateDbContext();
+
+            db.PlaylistMidis
+                .Where(pm => pm.PlaylistID == playlistID)
+                .OrderBy(pm => pm.Order)
+                .ThenBy(pm => pm.MidiID)
+                .Select(pm => pm.MidiID)
+                .ToList()
+                .ForEach(EnqueueMidi);
+        }
+
+        public void PlayPlaylist(int playlistID)
+        {
+            ClearQueue();
+            EnqueuePlaylist(playlistID);
+            PlayQueue();
+        }
+
+        public void PlayQueue()
+        {
+            if (MidiQueue.Count != 0)
+                Play(MidiQueue.First());
         }
 
         public void Dispose()

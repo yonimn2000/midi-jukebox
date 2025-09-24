@@ -3,6 +3,7 @@
 @using MidiJukebox.Classes
 @using MidiJukebox.Entities
 @inject AppDbContext Db
+@inject MidiPlayer Player
 @inject IDialogService DialogService
 
 <PageTitle>Playlists</PageTitle>
@@ -31,8 +32,15 @@
         <HierarchyColumn T=Playlist ButtonDisabledFunc=@(p => p.PlaylistMidis.Count == 0) />
         <PropertyColumn Property="p => p.Name" Title="Name" Editable />
         <PropertyColumn Property="p => p.PlaylistMidis.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
+        <TemplateColumn Title="Duration" Editable=false>
+            <CellTemplate Context=duration>
+                @GetDurationString(duration.Item.PlaylistMidis.Sum(m => m.Midi.Duration))
+            </CellTemplate>
+        </TemplateColumn>
         <TemplateColumn>
             <CellTemplate>
+                <MudIconButton Icon=@Icons.Material.Filled.PlaylistPlay OnClick=@(() => Player.PlayPlaylist(context.Item.PlaylistID)) title="Play" />
+                <MudIconButton Icon=@Icons.Material.Filled.PlaylistAdd OnClick=@(() => Player.EnqueuePlaylist(context.Item.PlaylistID)) title="Add to Queue" />
                 <MudIconButton Icon=@Icons.Material.Filled.Edit OnClick=@context.Actions.StartEditingItemAsync title="Edit" />
                 <MudIconButton Icon=@Icons.Material.Filled.Delete OnClick=@(() => DeleteItem(context.Item)) title="Delete" />
             </CellTemplate>
@@ -70,6 +78,8 @@
         PlaylistsList = Db.Playlists.OrderBy(p => p.Name).ToList();
         Db.PlaylistMidis.Include(pm => pm.Midi).Load();
     }
+
+    private static string GetDurationString(int totalSeconds) => TimeSpan.FromSeconds(totalSeconds).ToString(totalSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
     private async Task AddNewPlaylist()
     {
