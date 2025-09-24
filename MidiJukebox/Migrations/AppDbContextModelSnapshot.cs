@@ -39,6 +39,74 @@ namespace MidiJukebox.Migrations
 
                     b.ToTable("Midis");
                 });
+
+            modelBuilder.Entity("MidiJukebox.Entities.Playlist", b =>
+                {
+                    b.Property<int>("PlaylistID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PlaylistID");
+
+                    b.ToTable("Playlists");
+                });
+
+            modelBuilder.Entity("MidiJukebox.Entities.PlaylistMidi", b =>
+                {
+                    b.Property<int>("PlaylistMidiID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MidiID")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PlaylistID")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PlaylistMidiID");
+
+                    b.HasIndex("MidiID");
+
+                    b.HasIndex("PlaylistID");
+
+                    b.ToTable("PlaylistMidis");
+                });
+
+            modelBuilder.Entity("MidiJukebox.Entities.PlaylistMidi", b =>
+                {
+                    b.HasOne("MidiJukebox.Entities.Midi", "Midi")
+                        .WithMany("PlaylistMidis")
+                        .HasForeignKey("MidiID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MidiJukebox.Entities.Playlist", "Playlist")
+                        .WithMany("PlaylistMidis")
+                        .HasForeignKey("PlaylistID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Midi");
+
+                    b.Navigation("Playlist");
+                });
+
+            modelBuilder.Entity("MidiJukebox.Entities.Midi", b =>
+                {
+                    b.Navigation("PlaylistMidis");
+                });
+
+            modelBuilder.Entity("MidiJukebox.Entities.Playlist", b =>
+                {
+                    b.Navigation("PlaylistMidis");
+                });
 #pragma warning restore 612, 618
         }
     }

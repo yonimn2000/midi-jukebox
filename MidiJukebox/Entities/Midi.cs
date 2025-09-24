@@ -15,5 +15,7 @@ namespace MidiJukebox.Entities
 
         [NotMapped]
         public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? FileName : CustomName;
+
+        public virtual ICollection<PlaylistMidi> PlaylistMidis { get; set; } = new HashSet<PlaylistMidi>();
     }
 }
