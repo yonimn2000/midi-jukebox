@@ -16,6 +16,9 @@ namespace MidiJukebox.Entities
         [NotMapped]
         public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? FileName : CustomName;
 
+        [NotMapped]
+        public string DurationString => TimeSpan.FromSeconds(Duration).ToString(Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+
         public virtual ICollection<PlaylistMidi> PlaylistMidis { get; set; } = new HashSet<PlaylistMidi>();
     }
 }

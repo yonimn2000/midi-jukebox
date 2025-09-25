@@ -27,7 +27,7 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name">@GetDisplayName(context)</MudTd>
-        <MudTd DataLabel="Duration">@GetDurationString(context)</MudTd>
+        <MudTd DataLabel="Duration">@context.DurationString</MudTd>
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
         <MudTd DataLabel="Actions">
             <MudIconButton Icon=@Icons.Material.Filled.PlayArrow OnClick="(m => Player.Play(context.MidiFileID))" title="Play" />
@@ -104,6 +104,5 @@
     }
 
     private static string GetDisplayName(Midi midi) => string.IsNullOrWhiteSpace(midi.CustomName) ? midi.FileName : midi.CustomName;
-    private static string GetDurationString(Midi midi) => TimeSpan.FromSeconds(midi.Duration).ToString(midi.Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
     private static string GetPianoPercentString(Midi midi) => $"{midi.PianoPercent:P0}";
 }

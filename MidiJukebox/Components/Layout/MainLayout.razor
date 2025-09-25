@@ -11,9 +11,19 @@
     </div>
 
     <main>
-        <article class="content px-4">
-            @Body
-        </article>
+        <div class="row">
+            <div class="col-9">
+                <article class="content px-4">
+                    @Body
+                </article>
+            </div>
+
+            <div class="col-3">
+                <div class="border-start vh-100">
+                    <PlayerQueue />
+                </div>
+            </div>
+        </div>
 
         <div class="player-container">
             <Player />

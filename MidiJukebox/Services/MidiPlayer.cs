@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using MidiJukebox.Classes;
 using MidiJukebox.Entities;
 using MidiJukebox.Options;
+using System.Collections.ObjectModel;
 
 namespace MidiJukebox.Services
 {
@@ -22,7 +23,7 @@ namespace MidiJukebox.Services
         public Midi? CurrentMidi { get; private set; }
         public TimeSpan? CurrentPosition { get; private set; }
         public TimeSpan? CurrentDuration { get; private set; }
-        public List<int> MidiQueue { get; private set; } = [];
+        public ObservableCollection<int> MidiQueue { get; private set; } = [];
 
         public event Action? StateChanged;
 
@@ -240,15 +241,16 @@ namespace MidiJukebox.Services
         {
             Random rng = new();
             int? currentMidiID = CurrentMidi?.MidiFileID;
-            List<int> newQueue = [];
+            List<int> originalQueue = MidiQueue.ToList();
+
+            MidiQueue.Clear();
 
             // Add current file to start of queue.
             if (currentMidiID.HasValue)
-                newQueue.Add(currentMidiID.Value);
+                MidiQueue.Add(currentMidiID.Value);
 
-            newQueue.AddRange(MidiQueue.Where(q => currentMidiID != q).OrderBy(x => rng.Next()));
-
-            MidiQueue = newQueue;
+            foreach (int q in originalQueue.Where(q => currentMidiID != q).OrderBy(x => rng.Next()))
+                MidiQueue.Add(q);
         }
 
         public void EnqueuePlaylist(int playlistID)

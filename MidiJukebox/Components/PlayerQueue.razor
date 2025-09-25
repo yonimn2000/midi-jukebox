@@ -1,0 +1,50 @@
+﻿@inject MidiPlayer Player
+@inject AppDbContext Db
+
+<div class="p-4">
+    <MudStack Row AlignItems=AlignItems.Center Justify=Justify.SpaceBetween>
+        <MudText Typo="Typo.h6">Queue</MudText>
+        <MudStack Row Spacing="2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="Player.ShuffleQueue">
+                <MudIcon Icon="@Icons.Material.Filled.Shuffle" /> Shuffle
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="Player.ClearQueue">
+                <MudIcon Icon="@Icons.Material.Filled.ClearAll" /> Clear
+            </MudButton>
+        </MudStack>
+    </MudStack>
+
+    <MudList T="int">
+        @foreach (var midiID in Player.MidiQueue)
+        {
+            <MudListItem Class="d-flex align-items-center"
+                         OnClick="@(() => Player.Play(midiID))">
+                <MudStack Row AlignItems="AlignItems.Center" Spacing="2" Class="flex-grow-1">
+                    @if (midiID == Player.CurrentMidi?.MidiFileID)
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Color="Color.Primary" />
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Outlined.MusicNote" Color="Color.Default" />
+                    }
+
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Midis[midiID].DurationString</MudText>
+                    <MudText Typo="Typo.subtitle2">@Midis[midiID].DisplayName</MudText>
+                </MudStack>
+            </MudListItem>
+        }
+    </MudList>
+</div>
+
+@code
+{
+    public Dictionary<int, Midi> Midis { get; set; } = [];
+
+    protected override void OnInitialized()
+    {
+        Player.MidiQueue.CollectionChanged += (s, e) => InvokeAsync(StateHasChanged);
+        Player.StateChanged += () => InvokeAsync(StateHasChanged);
+        Midis = Db.Midis.ToDictionary(m => m.MidiFileID);
+    }
+}
