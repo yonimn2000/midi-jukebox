@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using MidiJukebox.Classes;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MidiJukebox.Entities
@@ -17,7 +18,7 @@ namespace MidiJukebox.Entities
         public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? FileName : CustomName;
 
         [NotMapped]
-        public string DurationString => TimeSpan.FromSeconds(Duration).ToString(Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+        public string DurationString => Duration.ToDurationString();
 
         public virtual ICollection<PlaylistMidi> PlaylistMidis { get; set; } = new HashSet<PlaylistMidi>();
     }

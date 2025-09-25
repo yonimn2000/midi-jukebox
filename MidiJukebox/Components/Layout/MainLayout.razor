@@ -1,38 +1,57 @@
 ﻿@inherits LayoutComponentBase
 
-<MudThemeProvider />
+<MudThemeProvider @ref=MudThemeProvider @bind-IsDarkMode=IsDarkMode />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
+<MudLayout>
+    <MudAppBar>
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+        Piano Jukebox
+    </MudAppBar>
+    <MudDrawer @bind-Open=DrawerOpen>
+        <MudNavMenu>
+            <MudNavLink Icon=@Icons.Material.Filled.Home Href="/" Match="NavLinkMatch.All">Home</MudNavLink>
+            <MudNavLink Icon=@Icons.Material.Filled.PlaylistPlay Href="/Playlists" Match="NavLinkMatch.Prefix">Playlists</MudNavLink>
+            <MudNavLink Icon=@Icons.Material.Filled.KeyboardCommandKey Href="/Tools" Match="NavLinkMatch.Prefix">Tools</MudNavLink>
+        </MudNavMenu>
+
+        <hr />
+        <PlayerQueue />
+    </MudDrawer>
+
+    <MudMainContent>
+        <MudContainer Class="content" MaxWidth=MaxWidth.Medium>
+            @Body
+        </MudContainer>
+    </MudMainContent>
+
+    <div class="player-container">
+        <Player />
     </div>
 
-    <main>
-        <div class="row">
-            <div class="col-9">
-                <article class="content px-4">
-                    @Body
-                </article>
-            </div>
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+</MudLayout>
 
-            <div class="col-3">
-                <div class="border-start vh-100">
-                    <PlayerQueue />
-                </div>
-            </div>
-        </div>
+@code
+{
+    bool DrawerOpen { get; set; } = true;
+    private bool IsDarkMode { get; set; } = true;
+    private MudThemeProvider MudThemeProvider { get; set; } = default!;
 
-        <div class="player-container">
-            <Player />
-        </div>
-    </main>
-</div>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            IsDarkMode = await MudThemeProvider.GetSystemDarkModeAsync();
+            StateHasChanged();
+        }
+    }
 
-<div id="blazor-error-ui">
-    An unhandled error has occurred.
-    <a href="" class="reload">Reload</a>
-    <a class="dismiss">🗙</a>
-</div>
+    void DrawerToggle() => DrawerOpen = !DrawerOpen;
+}

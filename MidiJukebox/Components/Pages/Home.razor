@@ -6,7 +6,7 @@
 
 <PageTitle>Home</PageTitle>
 
-<MudTable ServerData=ServerReload Dense Hover Striped @ref=Table>
+<MudTable ServerData=ServerReload Dense Hover Striped Breakpoint=Breakpoint.None @ref=Table>
     <ToolBarContent>
         <MudText Typo=Typo.h6>Files</MudText>
         <MudSpacer />
@@ -30,8 +30,26 @@
         <MudTd DataLabel="Duration">@context.DurationString</MudTd>
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
         <MudTd DataLabel="Actions">
-            <MudIconButton Icon=@Icons.Material.Filled.PlayArrow OnClick="(m => Player.Play(context.MidiFileID))" title="Play" />
-            <MudIconButton Icon=@Icons.Material.Filled.PlaylistAdd OnClick="(m => OpenAddToPlaylistDialog(context.MidiFileID))" title="Add to playlist" />
+            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                <MudMenuItem OnClick="(m => Player.Play(context.MidiFileID))">
+                    <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
+                </MudMenuItem>
+
+                @if (Player.CurrentMidi != null)
+                {
+                    <MudMenuItem OnClick="(m => Player.EnqueueNext(context.MidiFileID))">
+                        <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+                    </MudMenuItem>
+                }
+
+                <MudMenuItem OnClick="(m => Player.EnqueueMidi(context.MidiFileID))">
+                    <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
+                </MudMenuItem>
+
+                <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context.MidiFileID))">
+                    <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
+                </MudMenuItem>
+            </MudMenu>
         </MudTd>
     </RowTemplate>
     <NoRecordsContent>

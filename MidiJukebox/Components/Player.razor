@@ -12,11 +12,10 @@
         </div>
 
         <div class="d-flex justify-center align-center">
-            <MudIconButton Icon="@LoopIcon" Color="@LoopColor" OnClick="ToggleLoop" />
+            @*<MudIconButton Icon="@Icons.Material.Filled.Stop" OnClick="MidiPlayer.Stop" />*@
             <MudIconButton Icon="@Icons.Material.Filled.SkipPrevious" OnClick="MidiPlayer.Previous" />
             <MudIconButton Icon="@PlayPauseIcon" OnClick="MidiPlayer.TogglePlayPause" />
             <MudIconButton Icon="@Icons.Material.Filled.SkipNext" OnClick="MidiPlayer.Next" Disabled=!MidiPlayer.HasNext() />
-            <MudIconButton Icon="@ShuffleIcon" Disabled=@(MidiPlayer.MidiQueue.Count == 0) OnClick=MidiPlayer.ShuffleQueue />
         </div>
     </MudPaper>
 }
@@ -39,15 +38,11 @@
 
     public string PlayPauseIcon => MidiPlayer.IsPlaying ? Icons.Material.Filled.Pause : Icons.Material.Filled.PlayArrow;
     public string ShuffleIcon => Icons.Material.Filled.Shuffle;
-    public string LoopIcon => Icons.Material.Filled.Repeat;
-    public Color LoopColor => MidiPlayer.Loop ? Color.Primary : Color.Default;
 
     protected override void OnInitialized()
     {
         MidiPlayer.StateChanged += OnPlayerStateChanged;
     }
-
-    public void ToggleLoop() => MidiPlayer.Loop = !MidiPlayer.Loop;
 
     private string FormatTime(TimeSpan? time)
         => time.HasValue ? time.Value.ToString(time.Value.TotalSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss") : "0:00";

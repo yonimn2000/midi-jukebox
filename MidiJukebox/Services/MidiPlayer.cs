@@ -227,6 +227,20 @@ namespace MidiJukebox.Services
             MidiQueue.Add(midiID);
         }
 
+        public void EnqueueNext(int midiID)
+        {
+            if (CurrentMidi == null || !MidiQueue.Contains(CurrentMidi.MidiFileID))
+            {
+                EnqueueMidi(midiID);
+                return;
+            }
+
+            // Remove from current position.
+            DequeueMidi(midiID);
+            // Insert after current playing midi.
+            MidiQueue.Insert(MidiQueue.IndexOf(CurrentMidi.MidiFileID) + 1, midiID);
+        }
+
         public void DequeueMidi(int midiID)
         {
             MidiQueue.Remove(midiID);
@@ -278,6 +292,8 @@ namespace MidiJukebox.Services
             if (MidiQueue.Count != 0)
                 Play(MidiQueue.First());
         }
+
+        public int? GetQueuePosition() => CurrentMidi == null ? null : MidiQueue.IndexOf(CurrentMidi.MidiFileID) + 1;
 
         public void Dispose()
         {
