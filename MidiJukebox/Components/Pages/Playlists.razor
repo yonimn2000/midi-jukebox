@@ -5,6 +5,7 @@
 @inject AppDbContext Db
 @inject MidiPlayer Player
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
 <PageTitle>Playlists</PageTitle>
 
@@ -118,13 +119,14 @@
 
         await Db.SaveChangesAsync();
         await InvokeAsync(StateHasChanged);
+        Snackbar.Add($"Playlist '{p}' saved.", Severity.Success);
     }
 
     private async Task DeleteItem(Playlist p)
     {
         bool result = await DialogService.ShowMessageBox(
            "Confirmation",
-           "Are you sure you want to delete this playlist?",
+           $"Are you sure you want to delete '{p}'?",
            yesText: "Delete", cancelText: "Cancel") ?? false;
 
         if (result)
@@ -132,6 +134,7 @@
             Db.Playlists.Remove(p);
             await Db.SaveChangesAsync();
             PlaylistsList.Remove(p);
+            Snackbar.Add($"Playlist '{p}' deleted.", Severity.Success);
         }
     }
 }
