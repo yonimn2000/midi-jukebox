@@ -20,6 +20,7 @@ namespace MidiJukebox.Services
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
         public bool Loop { get; set; } = true;
+        public bool LoopSingle { get => Playback?.Loop ?? false; set { if (Playback != null) Playback.Loop = value; } }
         public Track? CurrentTrack { get; private set; }
         public TimeSpan? CurrentPosition { get; private set; }
         public TimeSpan? CurrentDuration { get; private set; }
@@ -62,7 +63,7 @@ namespace MidiJukebox.Services
                 Playback = midiFile.GetPlayback();
                 CurrentPosition = TimeSpan.Zero;
                 CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
-                
+
                 Playback.EventPlayed += GetEventPlayedHandler;
                 Playback.Finished += GetPlaybackFinishedHandler;
 
@@ -209,7 +210,7 @@ namespace MidiJukebox.Services
         {
             if (TrackQueue.Count <= 1 || CurrentPosition > TimeSpan.FromSeconds(3))
                 MoveToStart();
-            else if(CurrentTrack != null)
+            else if (CurrentTrack != null)
                 Play(TrackQueue[Math.Max(0, TrackQueue.IndexOf(CurrentTrack) - 1)]);
         }
 
@@ -259,7 +260,7 @@ namespace MidiJukebox.Services
             }
 
             DequeueMidi(track);
-            
+
             TrackQueue.Insert(TrackQueue.IndexOf(CurrentTrack) + 1, track); // Insert after current track.
 
             if (CurrentTrack == null)
@@ -274,6 +275,7 @@ namespace MidiJukebox.Services
         public void ClearQueue()
         {
             TrackQueue.Clear();
+            Stop();
         }
 
         public void ShuffleQueue()
@@ -321,6 +323,22 @@ namespace MidiJukebox.Services
         }
 
         public int? GetQueuePosition() => CurrentTrack == null ? null : TrackQueue.IndexOf(CurrentTrack) + 1;
+
+        public void CycleLoopState()
+        {
+            // Loop through states: Off -> Single -> All.
+            if (!Loop && !LoopSingle)
+                LoopSingle = true;
+            else if (LoopSingle)
+            {
+                LoopSingle = false;
+                Loop = true;
+            }
+            else
+                Loop = false;
+
+            StateChanged?.Invoke();
+        }
 
         public void Dispose()
         {

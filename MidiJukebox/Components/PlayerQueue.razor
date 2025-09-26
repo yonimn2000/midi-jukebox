@@ -18,7 +18,7 @@
     </MudStack>
 
     <MudStack Class="mx-2" Row Spacing=0 AlignItems=AlignItems.Center Justify=Justify.SpaceBetween>
-        <MudIconButton Icon="@Icons.Material.Filled.Repeat" Color="@(Player.Loop ? Color.Primary : Color.Default)" OnClick="() => Player.Loop = !Player.Loop" title="Loop queue" />
+        <MudIconButton Icon=@GetLoopIcon() Color="@(Player.Loop || Player.LoopSingle ? Color.Primary : Color.Default)" OnClick=Player.CycleLoopState title="Loop queue" />
         <MudIconButton Icon="@Icons.Material.Filled.Shuffle" Disabled=@(Player.TrackQueue.Count == 0) OnClick=ConfirmShuffle title="Shuffle queue" />
         <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick=ConfirmClear title="Clear queue" />
     </MudStack>
@@ -68,6 +68,13 @@
     }
 
     private int GetQueueDuration() => Player.TrackQueue.Sum(t => t.Duration);
+
+    private string GetLoopIcon()
+    {
+        if (Player.LoopSingle) return Icons.Material.Filled.RepeatOne;
+        else if (Player.Loop) return Icons.Material.Filled.Repeat;
+        else return Icons.Material.Filled.Repeat;
+    }
 
     private async Task ConfirmShuffle()
     {
