@@ -1,0 +1,81 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.Options
+@using MidiJukebox.Options
+@inject ISnackbar Snackbar
+@inject IOptions<MidiJukeboxOptions> Options
+@inject MidiScanner Scanner
+
+<MudFileUpload T="IReadOnlyList<IBrowserFile>"
+               Accept=".mid,.midi"
+               FilesChanged="OnFilesSelected">
+    <ActivatorContent>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Upload">
+            Upload MIDI Files
+        </MudButton>
+    </ActivatorContent>
+</MudFileUpload>
+
+@code
+{
+    private const int KbLimit = 500;
+
+    private async Task OnFilesSelected(IReadOnlyList<IBrowserFile> files)
+    {
+        string uploadDir = Options.Value.MidiFolder;
+
+        foreach (var file in files)
+        {
+            // Validate extension
+            if (!file.Name.EndsWith(".mid", StringComparison.OrdinalIgnoreCase) &&
+                !file.Name.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
+            {
+                Snackbar.Add($"{file.Name} is not a MIDI file", Severity.Error);
+                continue;
+            }
+
+            // Validate size (X KB)
+            if (file.Size > KbLimit * 1024)
+            {
+                Snackbar.Add($"{file.Name} exceeds the {KbLimit} KB limit", Severity.Error);
+                continue;
+            }
+
+            try
+            {
+                string path = GetUniqueFilePath(uploadDir, file.Name);
+                
+                using Stream stream = file.OpenReadStream(maxAllowedSize: KbLimit * 1024);
+                using FileStream fs = new FileStream(path, FileMode.Create);
+
+                await stream.CopyToAsync(fs);
+
+                Snackbar.Add($"Uploaded {file.Name}", Severity.Success);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error with {file.Name}: {ex.Message}", Severity.Error);
+            }
+        }
+
+        // Re-scan
+        await Scanner.ScanAsync();
+    }
+
+    private static string GetUniqueFilePath(string folder, string fileName)
+    {
+        string filePath = Path.Combine(folder, fileName);
+        string nameOnly = Path.GetFileNameWithoutExtension(fileName);
+        string ext = Path.GetExtension(fileName);
+        int counter = 1;
+
+        while (File.Exists(filePath))
+        {
+            filePath = Path.Combine(folder, $"{nameOnly}_{counter}{ext}");
+            counter++;
+        }
+
+        return filePath;
+    }
+}
