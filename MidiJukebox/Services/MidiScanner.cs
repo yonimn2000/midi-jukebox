@@ -13,7 +13,7 @@ namespace MidiJukebox.Services
     {
         public bool IsScanning { get; set; }
 
-        public event Action? ScanCompleted;
+        public event Action<string>? ScanCompleted;
 
         public async Task ScanAsync() => await Task.Run(Scan);
 
@@ -78,10 +78,11 @@ namespace MidiJukebox.Services
             db.Tracks.AddRange(newTracks);
             db.SaveChanges();
 
-            logger.LogInformation("Found {NewCount} new MIDI files, removed {DeleteCount} deleted files from database.", newTracks.Count, dbFilesToDelete.Count);
+            logger.LogInformation("Added {NewCount} new tracks. Removed {DeleteCount} tracks from database.", newTracks.Count, dbFilesToDelete.Count);
 
             IsScanning = false;
-            ScanCompleted?.Invoke();
+            ScanCompleted?.Invoke($"Added {newTracks.Count} new tracks." 
+                + (dbFilesToDelete.Count == 0 ? "" : $" Removed {dbFilesToDelete.Count} tracks from database."));
         }
 
         private static double GetMidiDuration(MidiFile midiFile)

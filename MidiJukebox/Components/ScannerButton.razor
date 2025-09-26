@@ -1,8 +1,9 @@
 ﻿@inject MidiScanner Scanner
+@inject ISnackbar Snackbar
 @implements IDisposable
 
-<MudButton Disabled=Scanner.IsScanning Variant=Variant.Filled Color=Color.Primary OnClick=Scanner.ScanAsync>
-    @(Scanner.IsScanning ? "Scanning..." : "Scan MIDI files")
+<MudButton StartIcon="@Icons.Material.Filled.Refresh" Disabled=Scanner.IsScanning Variant=Variant.Filled Color=Color.Primary OnClick=Scanner.ScanAsync>
+    @(Scanner.IsScanning ? "Scanning..." : "Re-Scan MIDI files")
 </MudButton>
 
 @code
@@ -17,8 +18,9 @@
         Scanner.ScanCompleted -= HandleScannerChange;
     }
 
-    private void HandleScannerChange()
+    private void HandleScannerChange(string scannerMessage)
     {
+        Snackbar.Add(scannerMessage, Severity.Info);
         InvokeAsync(StateHasChanged);
     }
 }
