@@ -42,48 +42,54 @@ namespace MidiJukebox.Services
 
         public void Play(Track track)
         {
-            Stop();
-
-            string trackPath = Path.Combine(options.Value.TrackFolder, track.FileName);
-
-            // Append the extension of either .mid or .midi if it exists.
-            trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
-                       File.Exists(trackPath + ".midi") ? trackPath + ".midi" :
-                       string.Empty;
-
-            if (string.IsNullOrWhiteSpace(trackPath))
+            // Play the specified track immediately, stopping any current playback.
+            // This runs in a separate task to avoid blocking the UI thread.
+            Task.Run(() =>
             {
-                logger.LogError("Track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
-                PlayerErrorMessage?.Invoke($"Track '{track}' not found.");
-                Dequeue(track);
-                return;
-            }
+                Stop();
 
-            MidiFile midiFile = MidiFile.Read(trackPath);
+                string trackPath = Path.Combine(options.Value.TrackFolder, track.FileName);
 
-            CurrentTrack = track;
+                // Append the extension of either .mid or .midi if it exists.
+                trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
+                           File.Exists(trackPath + ".midi") ? trackPath + ".midi" :
+                           string.Empty;
 
-            InitializeOutputDevices();
+                if (string.IsNullOrWhiteSpace(trackPath))
+                {
+                    logger.LogError("Track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
+                    PlayerErrorMessage?.Invoke($"Track '{track}' not found.");
+                    Dequeue(track);
+                    return;
+                }
 
-            try
-            {
-                Playback = midiFile.GetPlayback();
-                CurrentPosition = TimeSpan.Zero;
-                CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
+                MidiFile midiFile = MidiFile.Read(trackPath);
 
-                Playback.EventPlayed += GetEventPlayedHandler;
-                Playback.Finished += GetPlaybackFinishedHandler;
+                CurrentTrack = track;
+                StateChanged?.Invoke();
 
-                Playback.Start();
-            }
-            catch (Exception)
-            {
-                logger.LogError("Error during playback of Track {FileName}", trackPath);
-                PlayerErrorMessage?.Invoke($"Error playing track '{track}'.");
-                throw;
-            }
+                InitializeOutputDevices();
 
-            StateChanged?.Invoke();
+                try
+                {
+                    Playback = midiFile.GetPlayback();
+                    CurrentPosition = TimeSpan.Zero;
+                    CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
+
+                    Playback.EventPlayed += GetEventPlayedHandler;
+                    Playback.Finished += GetPlaybackFinishedHandler;
+
+                    Playback.Start();
+                }
+                catch (Exception)
+                {
+                    logger.LogError("Error during playback of Track {FileName}", trackPath);
+                    PlayerErrorMessage?.Invoke($"Error playing track '{track}'.");
+                    throw;
+                }
+
+                StateChanged?.Invoke();
+            });
         }
 
         private void InitializeOutputDevices()
