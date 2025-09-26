@@ -18,7 +18,7 @@ namespace MidiJukebox.Entities
         public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? FileName : CustomName;
 
         [NotMapped]
-        public string DurationString => Duration.ToDurationString();
+        public string DurationString => TimeSpan.FromSeconds(Duration).ToDurationString();
 
         public virtual IList<PlaylistTrack> PlaylistTracks { get; set; } = [];
 

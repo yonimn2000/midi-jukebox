@@ -13,7 +13,7 @@
                 @Player.GetQueuePosition() <span> / </span>
             }
 
-            @Player.TrackQueue.Count (@GetQueueDuration().ToDurationString())
+            @Player.TrackQueue.Count (@Player.GetQueueDuration().ToDurationString())
         </div>
     </MudStack>
 
@@ -66,8 +66,6 @@
         Player.TrackQueue.CollectionChanged += (s, e) => InvokeAsync(StateHasChanged);
         Player.StateChanged += () => InvokeAsync(StateHasChanged);
     }
-
-    private int GetQueueDuration() => Player.TrackQueue.Sum(t => t.Duration);
 
     private string GetLoopIcon()
     {

@@ -134,7 +134,6 @@ namespace MidiJukebox.Services
                 }
 
                 CurrentPosition = TimeSpan.FromMilliseconds(Playback.GetCurrentTime<MetricTimeSpan>().TotalMilliseconds);
-                StateChanged?.Invoke();
             }
             catch (Exception)
             {
@@ -323,6 +322,7 @@ namespace MidiJukebox.Services
         }
 
         public int? GetQueuePosition() => CurrentTrack == null ? null : TrackQueue.IndexOf(CurrentTrack) + 1;
+        public TimeSpan GetQueueDuration() => TimeSpan.FromSeconds(TrackQueue.Sum(t => t.Duration));
 
         public void CycleLoopState()
         {
