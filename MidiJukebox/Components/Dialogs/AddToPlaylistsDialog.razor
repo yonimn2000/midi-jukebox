@@ -24,17 +24,17 @@
     private IMudDialogInstance? MudDialog { get; set; }
 
     [Parameter]
-    public int MidiID { get; set; }
+    public int TrackID { get; set; }
 
     private List<Playlist> AllPlaylists { get; set; } = new();
     private IReadOnlyCollection<int> SelectedPlaylists { get; set; } = new HashSet<int>();
 
     protected override async Task OnInitializedAsync()
     {
-        AllPlaylists = await Db.Playlists.Include(p => p.PlaylistMidis).OrderBy(p => p.Name).ToListAsync();
+        AllPlaylists = await Db.Playlists.Include(p => p.PlaylistTracks).OrderBy(p => p.Name).ToListAsync();
 
         var existing = AllPlaylists
-            .Where(p => p.PlaylistMidis.Any(ps => ps.MidiID == MidiID))
+            .Where(p => p.PlaylistTracks.Any(ps => ps.TrackID == TrackID))
             .Select(p => p.PlaylistID);
 
         SelectedPlaylists = new HashSet<int>(existing);
@@ -42,17 +42,17 @@
 
     private async Task Confirm()
     {
-        List<PlaylistMidi> existing = Db.PlaylistMidis.Where(ps => ps.MidiID == MidiID).ToList();
+        List<PlaylistTrack> existing = Db.PlaylistTracks.Where(ps => ps.TrackID == TrackID).ToList();
 
-        Db.PlaylistMidis.RemoveRange(existing.Where(ps => !SelectedPlaylists.Contains(ps.PlaylistID)));
+        Db.PlaylistTracks.RemoveRange(existing.Where(ps => !SelectedPlaylists.Contains(ps.PlaylistID)));
 
         foreach (var pid in SelectedPlaylists.Except(existing.Select(ps => ps.PlaylistID)))
         {
-            Db.PlaylistMidis.Add(new PlaylistMidi
+            Db.PlaylistTracks.Add(new PlaylistTrack
             {
                 PlaylistID = pid,
-                MidiID = MidiID,
-                Order = Db.PlaylistMidis.Where(ps => ps.PlaylistID == pid).Max(ps => (int?)ps.Order) + 1 ?? 0
+                TrackID = TrackID,
+                Order = Db.PlaylistTracks.Where(ps => ps.PlaylistID == pid).Max(ps => (int?)ps.Order) + 1 ?? 0
             });
         }
 

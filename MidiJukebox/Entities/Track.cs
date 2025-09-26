@@ -4,10 +4,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MidiJukebox.Entities
 {
-    public class Midi
+    public class Track
     {
         [Key]
-        public int MidiFileID { get; set; }
+        public int TrackID { get; set; }
 
         public string FileName { get; set; }
         public string? CustomName { get; set; }
@@ -20,6 +20,6 @@ namespace MidiJukebox.Entities
         [NotMapped]
         public string DurationString => Duration.ToDurationString();
 
-        public virtual ICollection<PlaylistMidi> PlaylistMidis { get; set; } = new HashSet<PlaylistMidi>();
+        public virtual ICollection<PlaylistTrack> PlaylistTracks { get; set; } = new HashSet<PlaylistTrack>();
     }
 }

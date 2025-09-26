@@ -24,35 +24,35 @@
     </MudStack>
 
     <MudList T="int">
-        @foreach (var midiID in Player.MidiQueue)
+        @foreach (var trackID in Player.MidiQueue)
         {
-            <MudListItem Class="px-2 py-0" OnClick="@(() => Player.Play(midiID))">
+            <MudListItem Class="px-2 py-0" OnClick="@(() => Player.Play(trackID))">
                 <MudStack Spacing=2 Row AlignItems="AlignItems.Center">
-                    @if (midiID == Player.CurrentMidi?.MidiFileID)
+                    @if (trackID == Player.CurrentMidi?.TrackID)
                     {
                         <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Size=Size.Small Color="Color.Primary" />
                     }
                     else
                     {
                         <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size=Size.Small>
-                            <MudMenuItem OnClick="() => Player.DequeueMidi(midiID)">
+                            <MudMenuItem OnClick="() => Player.DequeueMidi(trackID)">
                                 <MudIcon Icon="@Icons.Material.Filled.PlaylistRemove" Class="mr-2" /> Remove
                             </MudMenuItem>
 
                             @if (Player.CurrentMidi != null)
                             {
-                                <MudMenuItem OnClick="(m => Player.EnqueueNext(midiID))">
+                                <MudMenuItem OnClick="(m => Player.EnqueueNext(trackID))">
                                     <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
                                 </MudMenuItem>
                             }
 
-                            <MudMenuItem OnClick="(m => Player.EnqueueMidi(midiID))">
+                            <MudMenuItem OnClick="(m => Player.EnqueueMidi(trackID))">
                                 <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                             </MudMenuItem>
                         </MudMenu>
                     }
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Midis[midiID].DurationString</MudText>
-                    <MudText Typo="Typo.subtitle2">@Midis[midiID].DisplayName</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Tracks[trackID].DurationString</MudText>
+                    <MudText Typo="Typo.subtitle2">@Tracks[trackID].DisplayName</MudText>
                 </MudStack>
             </MudListItem>
         }
@@ -61,16 +61,16 @@
 
 @code
 {
-    public Dictionary<int, Midi> Midis { get; set; } = [];
+    public Dictionary<int, Track> Tracks { get; set; } = [];
 
     protected override void OnInitialized()
     {
         Player.MidiQueue.CollectionChanged += (s, e) => InvokeAsync(StateHasChanged);
         Player.StateChanged += () => InvokeAsync(StateHasChanged);
-        Midis = Db.Midis.ToDictionary(m => m.MidiFileID);
+        Tracks = Db.Tracks.ToDictionary(m => m.TrackID);
     }
 
-    private int GetQueueDuration() => Player.MidiQueue.Sum(id => Midis.ContainsKey(id) ? Midis[id].Duration : 0);
+    private int GetQueueDuration() => Player.MidiQueue.Sum(id => Tracks.ContainsKey(id) ? Tracks[id].Duration : 0);
 
     private async Task ConfirmShuffle()
     {

@@ -29,7 +29,7 @@ namespace MidiJukebox.Services
 
             using AppDbContext db = dbContextFactory.CreateDbContext();
 
-            HashSet<string> filesInDb = db.Midis.Select(m => m.FileName).ToHashSet();
+            HashSet<string> filesInDb = db.Tracks.Select(m => m.FileName).ToHashSet();
 
             HashSet<string> files = Directory.GetFiles(options.Value.MidiFolder)
                 .Where(f => f.EndsWith(".mid", StringComparison.OrdinalIgnoreCase)
@@ -38,7 +38,7 @@ namespace MidiJukebox.Services
 
             HashSet<string> dbFilesToDelete = filesInDb.Except(files.Select(f => Path.GetFileNameWithoutExtension(f))).ToHashSet();
 
-            ConcurrentBag<Midi> newMidis = [];
+            ConcurrentBag<Track> newTracks = [];
 
             string errorFolder = Path.Combine(options.Value.MidiFolder, "Error");
 
@@ -54,7 +54,7 @@ namespace MidiJukebox.Services
                     {
                         MidiFile midiFile = MidiFile.Read(file);
 
-                        newMidis.Add(new Midi
+                        newTracks.Add(new Track
                         {
                             FileName = fileName,
                             Duration = (int)Math.Round(GetMidiDuration(midiFile)),
@@ -74,11 +74,11 @@ namespace MidiJukebox.Services
                 }
             });
 
-            db.Midis.RemoveRange(db.Midis.Where(m => dbFilesToDelete.Contains(m.FileName)));
-            db.Midis.AddRange(newMidis);
+            db.Tracks.RemoveRange(db.Tracks.Where(m => dbFilesToDelete.Contains(m.FileName)));
+            db.Tracks.AddRange(newTracks);
             db.SaveChanges();
 
-            logger.LogInformation("Found {NewCount} new MIDI files, removed {DeleteCount} deleted files from database.", newMidis.Count, dbFilesToDelete.Count);
+            logger.LogInformation("Found {NewCount} new MIDI files, removed {DeleteCount} deleted files from database.", newTracks.Count, dbFilesToDelete.Count);
 
             IsScanning = false;
             ScanCompleted?.Invoke();

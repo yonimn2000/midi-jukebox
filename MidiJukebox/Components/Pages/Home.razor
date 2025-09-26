@@ -20,9 +20,9 @@
                       Class="mt-0" />
     </ToolBarContent>
     <HeaderContent>
-        <MudTh><MudTableSortLabel SortLabel="Name" T=Midi>Name</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel SortLabel="Duration" T=Midi>Duration</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel SortLabel="Piano" T=Midi>Piano</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="Name" T=Track>Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="Duration" T=Track>Duration</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="Piano" T=Track>Piano</MudTableSortLabel></MudTh>
         <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -31,22 +31,22 @@
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
         <MudTd DataLabel="Actions">
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
-                <MudMenuItem OnClick="(m => Player.Play(context.MidiFileID))">
+                <MudMenuItem OnClick="(m => Player.Play(context.TrackID))">
                     <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                 </MudMenuItem>
 
                 @if (Player.CurrentMidi != null)
                 {
-                    <MudMenuItem OnClick="(m => Player.EnqueueNext(context.MidiFileID))">
+                    <MudMenuItem OnClick="(m => Player.EnqueueNext(context.TrackID))">
                         <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
                     </MudMenuItem>
                 }
 
-                <MudMenuItem OnClick="(m => Player.EnqueueMidi(context.MidiFileID))">
+                <MudMenuItem OnClick="(m => Player.EnqueueMidi(context.TrackID))">
                     <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                 </MudMenuItem>
 
-                <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context.MidiFileID))">
+                <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context.TrackID))">
                     <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
                 </MudMenuItem>
             </MudMenu>
@@ -65,18 +65,18 @@
 
 @code
 {
-    private MudTable<Midi> Table { get; set; } = default!;
+    private MudTable<Track> Table { get; set; } = default!;
     private string? SearchString { get; set; }
     private System.Timers.Timer? DebounceTimer { get; set; }
 
-    private async Task<TableData<Midi>> ServerReload(TableState state, CancellationToken token)
+    private async Task<TableData<Track>> ServerReload(TableState state, CancellationToken token)
     {
         HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
             : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .ToHashSet();
 
-        IQueryable<Midi> data = Db.Midis
+        IQueryable<Track> data = Db.Tracks
             .Where(m => searchTokens.All(token => (m.CustomName ?? m.FileName).ToLower().Contains(token)));
 
         data = state.SortLabel switch
@@ -90,7 +90,7 @@
                     .ThenBy(m => (m.CustomName ?? m.FileName).ToLower()),
         };
 
-        return new TableData<Midi>()
+        return new TableData<Track>()
         {
             TotalItems = await data.CountAsync(),
             Items = await data.Skip(state.Page * state.PageSize).Take(state.PageSize).ToListAsync(),
@@ -114,13 +114,13 @@
         DebounceTimer.Start();
     }
 
-    private async Task OpenAddToPlaylistDialog(int midiID)
+    private async Task OpenAddToPlaylistDialog(int trackID)
     {
-        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.MidiID, midiID } };
+        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.TrackID, trackID } };
         var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
         var result = await dialog.Result;
     }
 
-    private static string GetDisplayName(Midi midi) => string.IsNullOrWhiteSpace(midi.CustomName) ? midi.FileName : midi.CustomName;
-    private static string GetPianoPercentString(Midi midi) => $"{midi.PianoPercent:P0}";
+    private static string GetDisplayName(Track midi) => string.IsNullOrWhiteSpace(midi.CustomName) ? midi.FileName : midi.CustomName;
+    private static string GetPianoPercentString(Track midi) => $"{midi.PianoPercent:P0}";
 }

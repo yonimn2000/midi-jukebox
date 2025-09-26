@@ -5,9 +5,9 @@ namespace MidiJukebox.Classes
 {
     public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {
-        public DbSet<Midi> Midis { get; set; }
+        public DbSet<Track> Tracks { get; set; }
         public DbSet<Playlist> Playlists { get; set; }
-        public DbSet<PlaylistMidi> PlaylistMidis { get; set; }
+        public DbSet<PlaylistTrack> PlaylistTracks { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder options)
             => options.UseSqlite("Data Source=app.db");

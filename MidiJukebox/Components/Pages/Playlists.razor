@@ -30,12 +30,12 @@
     </ToolBarContent>
 
     <Columns>
-        <HierarchyColumn T=Playlist ButtonDisabledFunc=@(p => p.PlaylistMidis.Count == 0) />
+        <HierarchyColumn T=Playlist ButtonDisabledFunc=@(p => p.PlaylistTracks.Count == 0) />
         <PropertyColumn Property="p => p.Name" Title="Name" Editable />
-        <PropertyColumn Property="p => p.PlaylistMidis.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
+        <PropertyColumn Property="p => p.PlaylistTracks.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
         <TemplateColumn Title="Duration" Editable=false>
             <CellTemplate Context=duration>
-                @GetDurationString(duration.Item.PlaylistMidis.Sum(m => m.Midi.Duration))
+                @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Midi.Duration))
             </CellTemplate>
         </TemplateColumn>
         <TemplateColumn>
@@ -49,17 +49,17 @@
     </Columns>
 
     <ChildRowContent>
-        <MudDropContainer T="PlaylistMidi" Items="@context.Item.PlaylistMidis" ItemDropped=ItemUpdated ItemsSelector="@((item, dropzone) => item.PlaylistID.ToString() == dropzone)">
+        <MudDropContainer T=PlaylistTrack Items="@context.Item.PlaylistTracks" ItemDropped=ItemUpdated ItemsSelector="@((item, dropzone) => item.PlaylistID.ToString() == dropzone)">
             <ChildContent>
                 <MudPaper Class="ma-4 flex-grow-1">
                     <MudList T="string" Class="d-flex flex-column mud-height-full">
                         <MudListSubheader>Files</MudListSubheader>
-                        <MudDropZone T="PlaylistMidi" Identifier="@context.Item.PlaylistID.ToString()" AllowReorder />
+                        <MudDropZone T=PlaylistTrack Identifier="@context.Item.PlaylistID.ToString()" AllowReorder />
                     </MudList>
                 </MudPaper>
             </ChildContent>
             <ItemRenderer Context=item>
-                <MudListItem T="PlaylistMidi" Text=@item.Midi.DisplayName />
+                <MudListItem T=PlaylistTrack Text=@item.Midi.DisplayName />
             </ItemRenderer>
         </MudDropContainer>
     </ChildRowContent>
@@ -77,7 +77,7 @@
     protected override void OnInitialized()
     {
         PlaylistsList = Db.Playlists.OrderBy(p => p.Name).ToList();
-        Db.PlaylistMidis.Include(pm => pm.Midi).Load();
+        Db.PlaylistTracks.Include(pm => pm.Midi).Load();
     }
 
     private static string GetDurationString(int totalSeconds) => TimeSpan.FromSeconds(totalSeconds).ToString(totalSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
@@ -126,7 +126,7 @@
         }
     }
 
-    private void ItemUpdated(MudItemDropInfo<PlaylistMidi> dropItem)
+    private void ItemUpdated(MudItemDropInfo<PlaylistTrack> dropItem)
     {
         
     }

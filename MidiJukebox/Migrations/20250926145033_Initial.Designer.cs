@@ -10,38 +10,14 @@ using MidiJukebox.Classes;
 namespace MidiJukebox.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250924010908_Playlists")]
-    partial class Playlists
+    [Migration("20250926145033_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.9");
-
-            modelBuilder.Entity("MidiJukebox.Entities.Midi", b =>
-                {
-                    b.Property<int>("MidiFileID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("CustomName")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Duration")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<float>("PianoPercent")
-                        .HasColumnType("REAL");
-
-                    b.HasKey("MidiFileID");
-
-                    b.ToTable("Midis");
-                });
 
             modelBuilder.Entity("MidiJukebox.Entities.Playlist", b =>
                 {
@@ -58,13 +34,10 @@ namespace MidiJukebox.Migrations
                     b.ToTable("Playlists");
                 });
 
-            modelBuilder.Entity("MidiJukebox.Entities.PlaylistMidi", b =>
+            modelBuilder.Entity("MidiJukebox.Entities.PlaylistTrack", b =>
                 {
                     b.Property<int>("PlaylistMidiID")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("MidiID")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Order")
@@ -73,26 +46,53 @@ namespace MidiJukebox.Migrations
                     b.Property<int>("PlaylistID")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("PlaylistMidiID");
+                    b.Property<int>("TrackID")
+                        .HasColumnType("INTEGER");
 
-                    b.HasIndex("MidiID");
+                    b.HasKey("PlaylistMidiID");
 
                     b.HasIndex("PlaylistID");
 
-                    b.ToTable("PlaylistMidis");
+                    b.HasIndex("TrackID");
+
+                    b.ToTable("PlaylistTracks");
                 });
 
-            modelBuilder.Entity("MidiJukebox.Entities.PlaylistMidi", b =>
+            modelBuilder.Entity("MidiJukebox.Entities.Track", b =>
                 {
-                    b.HasOne("MidiJukebox.Entities.Midi", "Midi")
-                        .WithMany("PlaylistMidis")
-                        .HasForeignKey("MidiID")
+                    b.Property<int>("TrackID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CustomName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Duration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<float>("PianoPercent")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("TrackID");
+
+                    b.ToTable("Tracks");
+                });
+
+            modelBuilder.Entity("MidiJukebox.Entities.PlaylistTrack", b =>
+                {
+                    b.HasOne("MidiJukebox.Entities.Playlist", "Playlist")
+                        .WithMany("PlaylistTracks")
+                        .HasForeignKey("PlaylistID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MidiJukebox.Entities.Playlist", "Playlist")
-                        .WithMany("PlaylistMidis")
-                        .HasForeignKey("PlaylistID")
+                    b.HasOne("MidiJukebox.Entities.Track", "Midi")
+                        .WithMany("PlaylistTracks")
+                        .HasForeignKey("TrackID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -101,14 +101,14 @@ namespace MidiJukebox.Migrations
                     b.Navigation("Playlist");
                 });
 
-            modelBuilder.Entity("MidiJukebox.Entities.Midi", b =>
-                {
-                    b.Navigation("PlaylistMidis");
-                });
-
             modelBuilder.Entity("MidiJukebox.Entities.Playlist", b =>
                 {
-                    b.Navigation("PlaylistMidis");
+                    b.Navigation("PlaylistTracks");
+                });
+
+            modelBuilder.Entity("MidiJukebox.Entities.Track", b =>
+                {
+                    b.Navigation("PlaylistTracks");
                 });
 #pragma warning restore 612, 618
         }

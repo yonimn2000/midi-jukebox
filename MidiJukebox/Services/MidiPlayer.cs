@@ -20,20 +20,20 @@ namespace MidiJukebox.Services
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
         public bool Loop { get; set; }
-        public Midi? CurrentMidi { get; private set; }
+        public Track? CurrentMidi { get; private set; }
         public TimeSpan? CurrentPosition { get; private set; }
         public TimeSpan? CurrentDuration { get; private set; }
         public ObservableCollection<int> MidiQueue { get; private set; } = [];
 
         public event Action? StateChanged;
 
-        public void Play(int midiID)
+        public void Play(int trackID)
         {
             Stop();
 
             using AppDbContext db = dbContextFactory.CreateDbContext();
 
-            Midi? midi = db.Midis.FirstOrDefault(m => m.MidiFileID == midiID);
+            Track? midi = db.Tracks.FirstOrDefault(m => m.TrackID == trackID);
 
             if (midi == null)
                 return;
@@ -207,43 +207,43 @@ namespace MidiJukebox.Services
             if (MidiQueue.Count <= 1 || CurrentPosition > TimeSpan.FromSeconds(3))
                 MoveToStart();
             else
-                Play(MidiQueue[Math.Max(0, MidiQueue.IndexOf(CurrentMidi!.MidiFileID) - 1)]);
+                Play(MidiQueue[Math.Max(0, MidiQueue.IndexOf(CurrentMidi!.TrackID) - 1)]);
         }
 
-        public bool HasNext() => MidiQueue.Count > 0 && CurrentMidi != null && MidiQueue.IndexOf(CurrentMidi.MidiFileID) < MidiQueue.Count - 1;
+        public bool HasNext() => MidiQueue.Count > 0 && CurrentMidi != null && MidiQueue.IndexOf(CurrentMidi.TrackID) < MidiQueue.Count - 1;
 
         public void Next()
         {
             if (!HasNext())
                 return;
 
-            Play(MidiQueue[MidiQueue.IndexOf(CurrentMidi!.MidiFileID) + 1]);
+            Play(MidiQueue[MidiQueue.IndexOf(CurrentMidi!.TrackID) + 1]);
         }
 
-        public void EnqueueMidi(int midiID)
+        public void EnqueueMidi(int trackID)
         {
             // Always add midi to the end.
-            DequeueMidi(midiID);
-            MidiQueue.Add(midiID);
+            DequeueMidi(trackID);
+            MidiQueue.Add(trackID);
         }
 
-        public void EnqueueNext(int midiID)
+        public void EnqueueNext(int trackID)
         {
-            if (CurrentMidi == null || !MidiQueue.Contains(CurrentMidi.MidiFileID))
+            if (CurrentMidi == null || !MidiQueue.Contains(CurrentMidi.TrackID))
             {
-                EnqueueMidi(midiID);
+                EnqueueMidi(trackID);
                 return;
             }
 
             // Remove from current position.
-            DequeueMidi(midiID);
+            DequeueMidi(trackID);
             // Insert after current playing midi.
-            MidiQueue.Insert(MidiQueue.IndexOf(CurrentMidi.MidiFileID) + 1, midiID);
+            MidiQueue.Insert(MidiQueue.IndexOf(CurrentMidi.TrackID) + 1, trackID);
         }
 
-        public void DequeueMidi(int midiID)
+        public void DequeueMidi(int trackID)
         {
-            MidiQueue.Remove(midiID);
+            MidiQueue.Remove(trackID);
         }
 
         public void ClearQueue()
@@ -254,7 +254,7 @@ namespace MidiJukebox.Services
         public void ShuffleQueue()
         {
             Random rng = new();
-            int? currentMidiID = CurrentMidi?.MidiFileID;
+            int? currentMidiID = CurrentMidi?.TrackID;
             List<int> originalQueue = MidiQueue.ToList();
 
             MidiQueue.Clear();
@@ -271,11 +271,11 @@ namespace MidiJukebox.Services
         {
             using AppDbContext db = dbContextFactory.CreateDbContext();
 
-            db.PlaylistMidis
+            db.PlaylistTracks
                 .Where(pm => pm.PlaylistID == playlistID)
                 .OrderBy(pm => pm.Order)
-                .ThenBy(pm => pm.MidiID)
-                .Select(pm => pm.MidiID)
+                .ThenBy(pm => pm.TrackID)
+                .Select(pm => pm.TrackID)
                 .ToList()
                 .ForEach(EnqueueMidi);
         }
@@ -293,7 +293,7 @@ namespace MidiJukebox.Services
                 Play(MidiQueue.First());
         }
 
-        public int? GetQueuePosition() => CurrentMidi == null ? null : MidiQueue.IndexOf(CurrentMidi.MidiFileID) + 1;
+        public int? GetQueuePosition() => CurrentMidi == null ? null : MidiQueue.IndexOf(CurrentMidi.TrackID) + 1;
 
         public void Dispose()
         {
