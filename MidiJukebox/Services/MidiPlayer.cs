@@ -19,7 +19,7 @@ namespace MidiJukebox.Services
         private Dictionary<int, List<OutputDevice>>? ChannelOutputDevices { get; set; }
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
-        public bool Loop { get; set; }
+        public bool Loop { get; set; } = true;
         public Track? CurrentMidi { get; private set; }
         public TimeSpan? CurrentPosition { get; private set; }
         public TimeSpan? CurrentDuration { get; private set; }
@@ -220,18 +220,39 @@ namespace MidiJukebox.Services
             Play(MidiQueue[MidiQueue.IndexOf(CurrentMidi!.TrackID) + 1]);
         }
 
-        public void EnqueueMidi(int trackID)
+        public void PlayNow(int trackID)
         {
-            // Always add midi to the end.
+            EnqueueNext(trackID);
+
+            if (CurrentMidi?.TrackID != trackID)
+            {
+                Play(trackID);
+            }
+        }
+
+        public void Enqueue(int trackID)
+        {
+            if (!MidiQueue.Contains(trackID))
+                MidiQueue.Add(trackID);
+
+            if (CurrentMidi == null)
+                PlayQueue();
+        }
+
+        public void EnqueueLast(int trackID)
+        {
             DequeueMidi(trackID);
             MidiQueue.Add(trackID);
+
+            if (CurrentMidi == null)
+                PlayQueue();
         }
 
         public void EnqueueNext(int trackID)
         {
             if (CurrentMidi == null || !MidiQueue.Contains(CurrentMidi.TrackID))
             {
-                EnqueueMidi(trackID);
+                Enqueue(trackID);
                 return;
             }
 
@@ -239,6 +260,9 @@ namespace MidiJukebox.Services
             DequeueMidi(trackID);
             // Insert after current playing midi.
             MidiQueue.Insert(MidiQueue.IndexOf(CurrentMidi.TrackID) + 1, trackID);
+
+            if (CurrentMidi == null)
+                PlayQueue();
         }
 
         public void DequeueMidi(int trackID)
@@ -277,7 +301,10 @@ namespace MidiJukebox.Services
                 .ThenBy(pm => pm.TrackID)
                 .Select(pm => pm.TrackID)
                 .ToList()
-                .ForEach(EnqueueMidi);
+                .ForEach(Enqueue);
+
+            if (CurrentMidi == null)
+                PlayQueue();
         }
 
         public void PlayPlaylist(int playlistID)

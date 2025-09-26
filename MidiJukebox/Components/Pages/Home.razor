@@ -31,7 +31,7 @@
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
         <MudTd DataLabel="Actions">
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
-                <MudMenuItem OnClick="(m => Player.Play(context.TrackID))">
+                <MudMenuItem OnClick="(m => Player.PlayNow(context.TrackID))">
                     <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                 </MudMenuItem>
 
@@ -42,7 +42,7 @@
                     </MudMenuItem>
                 }
 
-                <MudMenuItem OnClick="(m => Player.EnqueueMidi(context.TrackID))">
+                <MudMenuItem OnClick="(m => Player.EnqueueLast(context.TrackID))">
                     <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                 </MudMenuItem>
 

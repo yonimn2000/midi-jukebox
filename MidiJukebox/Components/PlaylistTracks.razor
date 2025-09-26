@@ -15,7 +15,7 @@ else
             <MudListItem T=PlaylistTrack Class="px-2 py-0">
                 <MudStack Spacing=2 Row AlignItems="AlignItems.Center">
                     <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
-                        <MudMenuItem OnClick="(m => Player.Play(item.TrackID))">
+                        <MudMenuItem OnClick="(m => Player.PlayNow(item.TrackID))">
                             <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                         </MudMenuItem>
 
@@ -26,7 +26,7 @@ else
                             </MudMenuItem>
                         }
 
-                        <MudMenuItem OnClick="(m => Player.EnqueueMidi(item.TrackID))">
+                        <MudMenuItem OnClick="(m => Player.EnqueueLast(item.TrackID))">
                             <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                         </MudMenuItem>
 
