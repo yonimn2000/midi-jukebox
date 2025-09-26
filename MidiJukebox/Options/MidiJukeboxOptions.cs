@@ -2,7 +2,7 @@
 {
     public class MidiJukeboxOptions
     {
-        public string MidiFolder { get; set; }
+        public string TrackFolder { get; set; }
         public Dictionary<string, List<int>> MidiDeviceChannelRedirects { get; set; }
         public string MidiFallbackDevice { get; set; }
     }

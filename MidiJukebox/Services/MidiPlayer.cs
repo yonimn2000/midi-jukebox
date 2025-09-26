@@ -34,32 +34,32 @@ namespace MidiJukebox.Services
         {
             using AppDbContext db = dbContextFactory.CreateDbContext();
 
-            Track? midi = db.Tracks.FirstOrDefault(m => m.TrackID == trackID);
+            Track? track = db.Tracks.FirstOrDefault(m => m.TrackID == trackID);
 
-            if (midi != null)
-                Play(midi);
+            if (track != null)
+                Play(track);
         }
 
         public void Play(Track track)
         {
             Stop();
 
-            string midiPath = Path.Combine(options.Value.MidiFolder, track.FileName);
+            string trackPath = Path.Combine(options.Value.TrackFolder, track.FileName);
 
             // Append the extension of either .mid or .midi if it exists.
-            midiPath = File.Exists(midiPath + ".mid") ? midiPath + ".mid" :
-                       File.Exists(midiPath + ".midi") ? midiPath + ".midi" :
+            trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
+                       File.Exists(trackPath + ".midi") ? trackPath + ".midi" :
                        string.Empty;
 
-            if (string.IsNullOrWhiteSpace(midiPath))
+            if (string.IsNullOrWhiteSpace(trackPath))
             {
-                logger.LogError("MIDI file for track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
+                logger.LogError("Track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
                 PlayerErrorMessage?.Invoke($"Track '{track}' not found.");
-                DequeueMidi(track);
+                Dequeue(track);
                 return;
             }
 
-            MidiFile midiFile = MidiFile.Read(midiPath);
+            MidiFile midiFile = MidiFile.Read(trackPath);
 
             CurrentTrack = track;
 
@@ -78,7 +78,7 @@ namespace MidiJukebox.Services
             }
             catch (Exception)
             {
-                logger.LogError("Error during playback of MIDI file {FileName}", midiPath);
+                logger.LogError("Error during playback of Track {FileName}", trackPath);
                 PlayerErrorMessage?.Invoke($"Error playing track '{track}'.");
                 throw;
             }
@@ -254,7 +254,7 @@ namespace MidiJukebox.Services
 
         public void EnqueueLast(Track track)
         {
-            DequeueMidi(track);
+            Dequeue(track);
             TrackQueue.Add(track);
 
             if (CurrentTrack == null)
@@ -269,7 +269,7 @@ namespace MidiJukebox.Services
                 return;
             }
 
-            DequeueMidi(track);
+            Dequeue(track);
 
             TrackQueue.Insert(TrackQueue.IndexOf(CurrentTrack) + 1, track); // Insert after current track.
 
@@ -277,7 +277,7 @@ namespace MidiJukebox.Services
                 PlayQueue();
         }
 
-        public void DequeueMidi(Track track)
+        public void Dequeue(Track track)
         {
             TrackQueue.Remove(track);
         }

@@ -31,7 +31,7 @@ namespace MidiJukebox.Services
 
             HashSet<string> filesInDb = db.Tracks.Select(m => m.FileName).ToHashSet();
 
-            HashSet<string> files = Directory.GetFiles(options.Value.MidiFolder)
+            HashSet<string> files = Directory.GetFiles(options.Value.TrackFolder)
                 .Where(f => f.EndsWith(".mid", StringComparison.OrdinalIgnoreCase)
                          || f.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
                 .ToHashSet();
@@ -40,7 +40,7 @@ namespace MidiJukebox.Services
 
             ConcurrentBag<Track> newTracks = [];
 
-            string errorFolder = Path.Combine(options.Value.MidiFolder, "Error");
+            string errorFolder = Path.Combine(options.Value.TrackFolder, "Error");
 
             Directory.CreateDirectory(errorFolder);
 
