@@ -1,4 +1,5 @@
 ﻿@inject MidiPlayer MidiPlayer
+@inject ISnackbar Snackbar
 
 @if (MidiPlayer.CurrentDuration.HasValue)
 {
@@ -44,6 +45,8 @@
     protected override void OnInitialized()
     {
         MidiPlayer.StateChanged += OnPlayerStateChanged;
+        MidiPlayer.PlayerInfoMessage += m => Snackbar.Add(m, Severity.Info);
+        MidiPlayer.PlayerErrorMessage += m => Snackbar.Add(m, Severity.Error);
     }
 
     private void OnPlayerStateChanged()

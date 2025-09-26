@@ -27,6 +27,8 @@ namespace MidiJukebox.Services
         public ObservableCollection<Track> TrackQueue { get; private set; } = [];
 
         public event Action? StateChanged;
+        public event Action<string>? PlayerInfoMessage;
+        public event Action<string>? PlayerErrorMessage;
 
         public void Play(int trackID)
         {
@@ -51,6 +53,8 @@ namespace MidiJukebox.Services
 
             if (string.IsNullOrWhiteSpace(midiPath))
             {
+                logger.LogError("MIDI file for track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
+                PlayerErrorMessage?.Invoke($"Track '{track}' not found.");
                 DequeueMidi(track);
                 return;
             }
@@ -75,6 +79,7 @@ namespace MidiJukebox.Services
             catch (Exception)
             {
                 logger.LogError("Error during playback of MIDI file {FileName}", midiPath);
+                PlayerErrorMessage?.Invoke($"Error playing track '{track}'.");
                 throw;
             }
 
@@ -93,7 +98,10 @@ namespace MidiJukebox.Services
                     OutputDevice? outputDevice = OutputDevice.GetAll().FirstOrDefault(d => d.Name == deviceChannels.Key);
 
                     if (outputDevice == null)
+                    {
                         logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", deviceChannels.Key, options.Value.MidiFallbackDevice);
+                        //PlayerErrorMessage?.Invoke($"Could not find output device '{deviceChannels.Key}', defaulting to '{options.Value.MidiFallbackDevice}'.");
+                    }
                     else
                     {
                         if (!ChannelOutputDevices.ContainsKey(channel))
@@ -278,6 +286,7 @@ namespace MidiJukebox.Services
         {
             TrackQueue.Clear();
             Stop();
+            PlayerInfoMessage?.Invoke("Queue cleared.");
         }
 
         public void ShuffleQueue()
@@ -293,6 +302,8 @@ namespace MidiJukebox.Services
 
             foreach (Track track in originalQueue.Where(q => CurrentTrack == null || !CurrentTrack.Equals(q)).OrderBy(x => rng.Next()))
                 TrackQueue.Add(track);
+
+            PlayerInfoMessage?.Invoke("Queue shuffled.");
         }
 
         public void EnqueuePlaylist(int playlistID)
