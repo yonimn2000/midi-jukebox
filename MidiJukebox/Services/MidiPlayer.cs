@@ -50,7 +50,10 @@ namespace MidiJukebox.Services
                        string.Empty;
 
             if (string.IsNullOrWhiteSpace(midiPath))
+            {
+                DequeueMidi(track);
                 return;
+            }
 
             MidiFile midiFile = MidiFile.Read(midiPath);
 
