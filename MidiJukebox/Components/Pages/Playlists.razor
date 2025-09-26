@@ -35,7 +35,7 @@
         <PropertyColumn Property="p => p.PlaylistTracks.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
         <TemplateColumn Title="Duration" Editable=false>
             <CellTemplate Context=duration>
-                @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Midi.Duration))
+                @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Track.Duration))
             </CellTemplate>
         </TemplateColumn>
         <TemplateColumn Editable=false>
@@ -81,7 +81,7 @@
     protected override void OnInitialized()
     {
         PlaylistsList = Db.Playlists.OrderBy(p => p.Name).ToList();
-        Db.PlaylistTracks.Include(pm => pm.Midi).Load();
+        Db.PlaylistTracks.Include(pm => pm.Track).Load();
     }
 
     private static string GetDurationString(int totalSeconds) => TimeSpan.FromSeconds(totalSeconds).ToString(totalSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");

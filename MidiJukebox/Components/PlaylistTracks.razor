@@ -15,18 +15,18 @@ else
             <MudListItem T=PlaylistTrack Class="px-2 py-0">
                 <MudStack Spacing=2 Row AlignItems="AlignItems.Center">
                     <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
-                        <MudMenuItem OnClick="(m => Player.PlayNow(item.TrackID))">
+                        <MudMenuItem OnClick="(m => Player.PlayNow(item.Track))">
                             <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                         </MudMenuItem>
 
-                        @if (Player.CurrentMidi != null)
+                        @if (Player.CurrentTrack != null)
                         {
-                            <MudMenuItem OnClick="(m => Player.EnqueueNext(item.TrackID))">
+                            <MudMenuItem OnClick="(m => Player.EnqueueNext(item.Track))">
                                 <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
                             </MudMenuItem>
                         }
 
-                        <MudMenuItem OnClick="(m => Player.EnqueueLast(item.TrackID))">
+                        <MudMenuItem OnClick="(m => Player.EnqueueLast(item.Track))">
                             <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                         </MudMenuItem>
 
@@ -35,8 +35,8 @@ else
                         </MudMenuItem>
                     </MudMenu>
 
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@item.Midi.DurationString</MudText>
-                    <MudText Typo="Typo.subtitle2">@item.Midi.DisplayName</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@item.Track.DurationString</MudText>
+                    <MudText Typo="Typo.subtitle2">@item.Track.DisplayName</MudText>
                 </MudStack>
             </MudListItem>
         </ItemRenderer>

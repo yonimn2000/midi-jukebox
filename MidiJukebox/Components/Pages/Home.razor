@@ -31,22 +31,22 @@
         <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
         <MudTd DataLabel="Actions">
             <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
-                <MudMenuItem OnClick="(m => Player.PlayNow(context.TrackID))">
+                <MudMenuItem OnClick="(m => Player.PlayNow(context))">
                     <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                 </MudMenuItem>
 
-                @if (Player.CurrentMidi != null)
+                @if (Player.CurrentTrack != null)
                 {
-                    <MudMenuItem OnClick="(m => Player.EnqueueNext(context.TrackID))">
+                    <MudMenuItem OnClick="(m => Player.EnqueueNext(context))">
                         <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
                     </MudMenuItem>
                 }
 
-                <MudMenuItem OnClick="(m => Player.EnqueueLast(context.TrackID))">
+                <MudMenuItem OnClick="(m => Player.EnqueueLast(context))">
                     <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                 </MudMenuItem>
 
-                <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context.TrackID))">
+                <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context))">
                     <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
                 </MudMenuItem>
             </MudMenu>
@@ -114,9 +114,9 @@
         DebounceTimer.Start();
     }
 
-    private async Task OpenAddToPlaylistDialog(int trackID)
+    private async Task OpenAddToPlaylistDialog(Track track)
     {
-        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.TrackID, trackID } };
+        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.Track, track } };
         var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
         var result = await dialog.Result;
     }

@@ -16,8 +16,8 @@ namespace MidiJukebox.Entities
         public virtual Playlist Playlist { get; set; }
 
         [JsonIgnore]
-        public virtual Track Midi { get; set; }
+        public virtual Track Track { get; set; }
 
-        public override string? ToString() => Midi != null && Playlist != null ? $"'{Midi}' from '{Playlist}'" : base.ToString();
+        public override string? ToString() => Track != null && Playlist != null ? $"'{Track}' from '{Playlist}'" : base.ToString();
     }
 }

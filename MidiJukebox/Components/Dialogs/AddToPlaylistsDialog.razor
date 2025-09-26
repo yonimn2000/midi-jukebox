@@ -24,7 +24,8 @@
     private IMudDialogInstance? MudDialog { get; set; }
 
     [Parameter]
-    public int TrackID { get; set; }
+    [EditorRequired]
+    public Track Track { get; set; } = default!;
 
     private List<Playlist> AllPlaylists { get; set; } = new();
     private IReadOnlyCollection<int> SelectedPlaylists { get; set; } = new HashSet<int>();
@@ -34,7 +35,7 @@
         AllPlaylists = await Db.Playlists.Include(p => p.PlaylistTracks).OrderBy(p => p.Name).ToListAsync();
 
         var existing = AllPlaylists
-            .Where(p => p.PlaylistTracks.Any(ps => ps.TrackID == TrackID))
+            .Where(p => p.PlaylistTracks.Any(ps => ps.TrackID == Track.TrackID))
             .Select(p => p.PlaylistID);
 
         SelectedPlaylists = new HashSet<int>(existing);
@@ -42,7 +43,7 @@
 
     private async Task Confirm()
     {
-        List<PlaylistTrack> existing = Db.PlaylistTracks.Where(ps => ps.TrackID == TrackID).ToList();
+        List<PlaylistTrack> existing = Db.PlaylistTracks.Where(ps => ps.TrackID == Track.TrackID).ToList();
 
         Db.PlaylistTracks.RemoveRange(existing.Where(ps => !SelectedPlaylists.Contains(ps.PlaylistID)));
 
@@ -51,7 +52,7 @@
             Db.PlaylistTracks.Add(new PlaylistTrack
             {
                 PlaylistID = pid,
-                TrackID = TrackID,
+                TrackID = Track.TrackID,
                 Order = Db.PlaylistTracks.Where(ps => ps.PlaylistID == pid).Max(ps => (int?)ps.Order) + 1 ?? 0
             });
         }

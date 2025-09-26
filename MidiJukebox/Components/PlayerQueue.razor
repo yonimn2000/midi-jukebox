@@ -2,57 +2,57 @@
 @inject AppDbContext Db
 @inject IDialogService DialogService
 
-@if (Player.MidiQueue.Count > 0)
+@if (Player.TrackQueue.Count > 0)
 {
     <MudStack Row Spacing=0 AlignItems=AlignItems.Baseline Justify=Justify.SpaceEvenly>
         <MudText Typo="Typo.h6">Queue</MudText>
 
         <div>
-            @if (Player.CurrentMidi != null)
+            @if (Player.CurrentTrack != null)
             {
                 @Player.GetQueuePosition() <span> / </span>
             }
 
-            @Player.MidiQueue.Count (@GetQueueDuration().ToDurationString())
+            @Player.TrackQueue.Count (@GetQueueDuration().ToDurationString())
         </div>
     </MudStack>
 
     <MudStack Class="mx-2" Row Spacing=0 AlignItems=AlignItems.Center Justify=Justify.SpaceBetween>
         <MudIconButton Icon="@Icons.Material.Filled.Repeat" Color="@(Player.Loop ? Color.Primary : Color.Default)" OnClick="() => Player.Loop = !Player.Loop" title="Loop queue" />
-        <MudIconButton Icon="@Icons.Material.Filled.Shuffle" Disabled=@(Player.MidiQueue.Count == 0) OnClick=ConfirmShuffle title="Shuffle queue" />
+        <MudIconButton Icon="@Icons.Material.Filled.Shuffle" Disabled=@(Player.TrackQueue.Count == 0) OnClick=ConfirmShuffle title="Shuffle queue" />
         <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick=ConfirmClear title="Clear queue" />
     </MudStack>
 
     <MudList T="int">
-        @foreach (var trackID in Player.MidiQueue)
+        @foreach (Track track in Player.TrackQueue)
         {
-            <MudListItem Class="px-2 py-0" OnClick="@(() => Player.Play(trackID))">
+            <MudListItem Class="px-2 py-0" OnClick="@(() => Player.Play(track.TrackID))">
                 <MudStack Spacing=2 Row AlignItems="AlignItems.Center">
-                    @if (trackID == Player.CurrentMidi?.TrackID)
+                    @if (track.TrackID == Player.CurrentTrack?.TrackID)
                     {
                         <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Size=Size.Small Color="Color.Primary" />
                     }
                     else
                     {
                         <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size=Size.Small>
-                            <MudMenuItem OnClick="() => Player.DequeueMidi(trackID)">
+                            <MudMenuItem OnClick="() => Player.DequeueMidi(track)">
                                 <MudIcon Icon="@Icons.Material.Filled.PlaylistRemove" Class="mr-2" /> Remove
                             </MudMenuItem>
 
-                            @if (Player.CurrentMidi != null)
+                            @if (Player.CurrentTrack != null)
                             {
-                                <MudMenuItem OnClick="(m => Player.EnqueueNext(trackID))">
+                                <MudMenuItem OnClick="(m => Player.EnqueueNext(track))">
                                     <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
                                 </MudMenuItem>
                             }
 
-                            <MudMenuItem OnClick="(m => Player.EnqueueLast(trackID))">
+                            <MudMenuItem OnClick="(m => Player.EnqueueLast(track))">
                                 <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                             </MudMenuItem>
                         </MudMenu>
                     }
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Tracks[trackID].DurationString</MudText>
-                    <MudText Typo="Typo.subtitle2">@Tracks[trackID].DisplayName</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@track.DurationString</MudText>
+                    <MudText Typo="Typo.subtitle2">@track.DisplayName</MudText>
                 </MudStack>
             </MudListItem>
         }
@@ -61,16 +61,13 @@
 
 @code
 {
-    public Dictionary<int, Track> Tracks { get; set; } = [];
-
     protected override void OnInitialized()
     {
-        Player.MidiQueue.CollectionChanged += (s, e) => InvokeAsync(StateHasChanged);
+        Player.TrackQueue.CollectionChanged += (s, e) => InvokeAsync(StateHasChanged);
         Player.StateChanged += () => InvokeAsync(StateHasChanged);
-        Tracks = Db.Tracks.ToDictionary(m => m.TrackID);
     }
 
-    private int GetQueueDuration() => Player.MidiQueue.Sum(id => Tracks.ContainsKey(id) ? Tracks[id].Duration : 0);
+    private int GetQueueDuration() => Player.TrackQueue.Sum(t => t.Duration);
 
     private async Task ConfirmShuffle()
     {

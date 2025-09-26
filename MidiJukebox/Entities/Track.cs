@@ -1,7 +1,6 @@
 ﻿using MidiJukebox.Classes;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Xml.Linq;
 
 namespace MidiJukebox.Entities
 {
@@ -23,6 +22,8 @@ namespace MidiJukebox.Entities
 
         public virtual IList<PlaylistTrack> PlaylistTracks { get; set; } = [];
 
+        public override int GetHashCode() => TrackID.GetHashCode();
+        public override bool Equals(object? obj) => obj is Track track && track.TrackID == TrackID;
         public override string ToString() => DisplayName;
     }
 }
