@@ -1,6 +1,7 @@
 ﻿using MidiJukebox.Classes;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Xml.Linq;
 
 namespace MidiJukebox.Entities
 {
@@ -20,6 +21,8 @@ namespace MidiJukebox.Entities
         [NotMapped]
         public string DurationString => Duration.ToDurationString();
 
-        public virtual ICollection<PlaylistTrack> PlaylistTracks { get; set; } = new HashSet<PlaylistTrack>();
+        public virtual IList<PlaylistTrack> PlaylistTracks { get; set; } = [];
+
+        public override string ToString() => DisplayName;
     }
 }

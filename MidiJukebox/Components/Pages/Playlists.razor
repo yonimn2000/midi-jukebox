@@ -13,7 +13,7 @@
              Items=@PlaylistsList
              ReadOnly=false
              Breakpoint=Breakpoint.None
-             Dense Hover Striped
+             Dense Hover
              EditMode=DataGridEditMode.Form
              EditTrigger=DataGridEditTrigger.Manual
              CanCancelEdit
@@ -38,30 +38,34 @@
                 @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Midi.Duration))
             </CellTemplate>
         </TemplateColumn>
-        <TemplateColumn>
+        <TemplateColumn Editable=false>
             <CellTemplate>
-                <MudIconButton Icon=@Icons.Material.Filled.PlaylistPlay OnClick=@(() => Player.PlayPlaylist(context.Item.PlaylistID)) title="Play" />
-                <MudIconButton Icon=@Icons.Material.Filled.PlaylistAdd OnClick=@(() => Player.EnqueuePlaylist(context.Item.PlaylistID)) title="Add to Queue" />
-                <MudIconButton Icon=@Icons.Material.Filled.Edit OnClick=@context.Actions.StartEditingItemAsync title="Edit" />
-                <MudIconButton Icon=@Icons.Material.Filled.Delete OnClick=@(() => DeleteItem(context.Item)) title="Delete" />
+                <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                    @if (context.Item.PlaylistTracks.Count > 0)
+                    {
+                        <MudMenuItem OnClick="(m => Player.PlayPlaylist(context.Item.PlaylistID))">
+                            <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play now
+                        </MudMenuItem>
+
+                        <MudMenuItem OnClick="(m => Player.EnqueuePlaylist(context.Item.PlaylistID))">
+                            <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Play last
+                        </MudMenuItem>
+                    }
+
+                    <MudMenuItem OnClick="(m => EditPlaylist(context.Item))">
+                        <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-2" /> Edit
+                    </MudMenuItem>
+
+                    <MudMenuItem OnClick="(m => DeleteItem(context.Item))">
+                        <MudIcon Icon="@Icons.Material.Filled.Delete" Class="mr-2" /> Delete
+                    </MudMenuItem>
+                </MudMenu>
             </CellTemplate>
         </TemplateColumn>
     </Columns>
 
     <ChildRowContent>
-        <MudDropContainer T=PlaylistTrack Items="@context.Item.PlaylistTracks" ItemDropped=ItemUpdated ItemsSelector="@((item, dropzone) => item.PlaylistID.ToString() == dropzone)">
-            <ChildContent>
-                <MudPaper Class="ma-4 flex-grow-1">
-                    <MudList T="string" Class="d-flex flex-column mud-height-full">
-                        <MudListSubheader>Files</MudListSubheader>
-                        <MudDropZone T=PlaylistTrack Identifier="@context.Item.PlaylistID.ToString()" AllowReorder />
-                    </MudList>
-                </MudPaper>
-            </ChildContent>
-            <ItemRenderer Context=item>
-                <MudListItem T=PlaylistTrack Text=@item.Midi.DisplayName />
-            </ItemRenderer>
-        </MudDropContainer>
+        <PlaylistTracks Playlist=context.Item OnPlaylistUpdated=StateHasChanged />
     </ChildRowContent>
 
     <NoRecordsContent>
@@ -90,6 +94,11 @@
         await InvokeAsync(StateHasChanged);
         await Task.Delay(50);
         await DataGrid.SetEditingItemAsync(newPlaylist);
+    }
+
+    private async Task EditPlaylist(Playlist p)
+    {
+        await DataGrid.SetEditingItemAsync(p);
     }
 
     private void CanceledEditingItem(Playlist p)
@@ -124,10 +133,5 @@
             await Db.SaveChangesAsync();
             PlaylistsList.Remove(p);
         }
-    }
-
-    private void ItemUpdated(MudItemDropInfo<PlaylistTrack> dropItem)
-    {
-        
     }
 }

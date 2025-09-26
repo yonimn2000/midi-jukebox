@@ -9,6 +9,8 @@ namespace MidiJukebox.Entities
 
         public string Name { get; set; }
 
-        public virtual ICollection<PlaylistTrack> PlaylistTracks { get; set; } = new HashSet<PlaylistTrack>();
+        public virtual IList<PlaylistTrack> PlaylistTracks { get; set; } = [];
+
+        public override string ToString() => Name;
     }
 }

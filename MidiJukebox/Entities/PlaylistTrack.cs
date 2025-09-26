@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MidiJukebox.Entities
 {
@@ -11,7 +12,12 @@ namespace MidiJukebox.Entities
         public int TrackID { get; set; }
         public int Order { get; set; }
 
+        [JsonIgnore]
         public virtual Playlist Playlist { get; set; }
+
+        [JsonIgnore]
         public virtual Track Midi { get; set; }
+
+        public override string? ToString() => Midi != null && Playlist != null ? $"'{Midi}' from '{Playlist}'" : base.ToString();
     }
 }

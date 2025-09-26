@@ -1,0 +1,86 @@
+﻿@inject AppDbContext Db
+@inject MidiPlayer Player
+
+@if (Playlist.PlaylistTracks.Count == 0)
+{
+    <div class="text-center">No tracks</div>
+}
+else
+{
+    <MudDropContainer @key=Key T=PlaylistTrack Items=@Playlist.PlaylistTracks.OrderBy(t => t.Order).ThenBy(t => t.PlaylistMidiID) ItemDropped=ItemUpdated ItemsSelector="@((item, dropzone) => item.PlaylistID.ToString() == dropzone)">
+        <ChildContent>
+            <MudDropZone T=PlaylistTrack Identifier=@Playlist.PlaylistID.ToString() AllowReorder />
+        </ChildContent>
+        <ItemRenderer Context=item>
+            <MudListItem T=PlaylistTrack Class="px-2 py-0">
+                <MudStack Spacing=2 Row AlignItems="AlignItems.Center">
+                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                        <MudMenuItem OnClick="(m => Player.Play(item.TrackID))">
+                            <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
+                        </MudMenuItem>
+
+                        @if (Player.CurrentMidi != null)
+                        {
+                            <MudMenuItem OnClick="(m => Player.EnqueueNext(item.TrackID))">
+                                <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+                            </MudMenuItem>
+                        }
+
+                        <MudMenuItem OnClick="(m => Player.EnqueueMidi(item.TrackID))">
+                            <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
+                        </MudMenuItem>
+
+                        <MudMenuItem OnClick="(m => RemoveFromPlaylist(item))">
+                            <MudIcon Icon="@Icons.Material.Filled.PlaylistRemove" Class="mr-2" /> Remove from playlist
+                        </MudMenuItem>
+                    </MudMenu>
+
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@item.Midi.DurationString</MudText>
+                    <MudText Typo="Typo.subtitle2">@item.Midi.DisplayName</MudText>
+                </MudStack>
+            </MudListItem>
+        </ItemRenderer>
+    </MudDropContainer>
+}
+
+@code
+{
+    [Parameter]
+    [EditorRequired]
+    public Playlist Playlist { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnPlaylistUpdated { get; set; }
+
+    private Guid Key { get; set; } = Guid.NewGuid();
+
+    private async Task RefreshList()
+    {
+        Key = Guid.NewGuid();
+        await InvokeAsync(StateHasChanged);
+        await OnPlaylistUpdated.InvokeAsync();
+    }
+
+    private async Task RemoveFromPlaylist(PlaylistTrack item)
+    {
+        Db.PlaylistTracks.Remove(item);
+        await Db.SaveChangesAsync();
+        Playlist.PlaylistTracks.Remove(item);
+        await RefreshList();
+    }
+
+    private async Task ItemUpdated(MudItemDropInfo<PlaylistTrack> dropItem)
+    {
+        if (dropItem.Item == null)
+            return;
+
+        Playlist.PlaylistTracks.Remove(dropItem.Item);
+        Playlist.PlaylistTracks.Insert(dropItem.IndexInZone, dropItem.Item);
+
+        for (int i = 0; i < Playlist.PlaylistTracks.Count; i++)
+            Playlist.PlaylistTracks[i].Order = i;
+
+        Db.PlaylistTracks.UpdateRange(Playlist.PlaylistTracks);
+        await Db.SaveChangesAsync();
+    }
+}
