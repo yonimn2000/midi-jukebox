@@ -1,0 +1,24 @@
+﻿@inject MidiScanner Scanner
+@implements IDisposable
+
+<MudButton Disabled=Scanner.IsScanning Variant=Variant.Filled Color=Color.Primary OnClick=Scanner.ScanAsync>
+    @(Scanner.IsScanning ? "Scanning..." : "Scan MIDI files")
+</MudButton>
+
+@code
+{
+    protected override void OnInitialized()
+    {
+        Scanner.ScanCompleted += HandleScannerChange;
+    }
+
+    public void Dispose()
+    {
+        Scanner.ScanCompleted -= HandleScannerChange;
+    }
+
+    private void HandleScannerChange()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+}
