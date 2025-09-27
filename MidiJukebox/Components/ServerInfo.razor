@@ -1,0 +1,45 @@
+﻿@using System.Net
+@using System.Net.Sockets
+@using System.Net.NetworkInformation
+@inject IHttpContextAccessor HttpContextAccessor
+
+@if (IsOnServer && (!string.IsNullOrWhiteSpace(MachineName) || !string.IsNullOrWhiteSpace(IPv4Address)))
+{
+    <MudPaper Class="pa-2 text-center">
+        <MudText Typo=Typo.caption Color=Color.Secondary>@MachineName<i>:@Port</i></MudText>
+
+        @if (!string.IsNullOrWhiteSpace(IPv4Address))
+        {
+            <MudText Typo=Typo.caption Color=Color.Primary> or </MudText>
+            <MudText Typo=Typo.caption Color=Color.Secondary>@IPv4Address<i>:@Port</i></MudText>
+        }
+    </MudPaper>
+}
+
+@code
+{
+    public bool IsOnServer { get; set; }
+    public string? MachineName { get; set; }
+    public string? IPv4Address { get; set; }
+    public int Port { get; set; }
+
+    protected override void OnInitialized()
+    {
+        MachineName = Dns.GetHostName() ?? Environment.MachineName;
+
+        HttpContext? context = HttpContextAccessor.HttpContext;
+
+        if (context == null)
+            return;
+
+        IPAddress? clientIp = context.Connection.RemoteIpAddress;
+        IPAddress? serverIp = context.Connection.LocalIpAddress;
+
+        IsOnServer = clientIp != null && (clientIp.Equals(serverIp) || clientIp.Equals(IPAddress.Loopback));
+        Port = context.Connection.LocalPort;
+        IPv4Address = Dns.GetHostEntry(Dns.GetHostName())
+            .AddressList
+            .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)?
+            .ToString();
+    }
+}

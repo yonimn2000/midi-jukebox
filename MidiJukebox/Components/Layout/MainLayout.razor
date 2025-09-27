@@ -9,6 +9,8 @@
     <MudAppBar>
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
         Piano Jukebox
+        <MudSpacer />
+        <ServerInfo />
     </MudAppBar>
     <MudDrawer @bind-Open=DrawerOpen>
         <MudNavMenu>
