@@ -42,54 +42,49 @@ namespace MidiJukebox.Services
 
         public void Play(Track track)
         {
-            // Play the specified track immediately, stopping any current playback.
-            // This runs in a separate task to avoid blocking the UI thread.
-            Task.Run(() =>
+            Stop();
+
+            string trackPath = Path.Combine(options.Value.TrackFolder, track.FileName);
+
+            // Append the extension of either .mid or .midi if it exists.
+            trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
+                       File.Exists(trackPath + ".midi") ? trackPath + ".midi" :
+                       string.Empty;
+
+            if (string.IsNullOrWhiteSpace(trackPath))
             {
-                Stop();
+                logger.LogError("Track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
+                PlayerErrorMessage?.Invoke($"Track '{track}' not found.");
+                Dequeue(track);
+                return;
+            }
 
-                string trackPath = Path.Combine(options.Value.TrackFolder, track.FileName);
+            MidiFile midiFile = MidiFile.Read(trackPath);
 
-                // Append the extension of either .mid or .midi if it exists.
-                trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
-                           File.Exists(trackPath + ".midi") ? trackPath + ".midi" :
-                           string.Empty;
+            CurrentTrack = track;
+            StateChanged?.Invoke();
 
-                if (string.IsNullOrWhiteSpace(trackPath))
-                {
-                    logger.LogError("Track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
-                    PlayerErrorMessage?.Invoke($"Track '{track}' not found.");
-                    Dequeue(track);
-                    return;
-                }
+            InitializeOutputDevices();
 
-                MidiFile midiFile = MidiFile.Read(trackPath);
+            try
+            {
+                Playback = midiFile.GetPlayback();
+                CurrentPosition = TimeSpan.Zero;
+                CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
 
-                CurrentTrack = track;
-                StateChanged?.Invoke();
+                Playback.EventPlayed += GetEventPlayedHandler;
+                Playback.Finished += GetPlaybackFinishedHandler;
 
-                InitializeOutputDevices();
+                Playback.Start();
+            }
+            catch (Exception)
+            {
+                logger.LogError("Error during playback of Track {FileName}", trackPath);
+                PlayerErrorMessage?.Invoke($"Error playing track '{track}'.");
+                throw;
+            }
 
-                try
-                {
-                    Playback = midiFile.GetPlayback();
-                    CurrentPosition = TimeSpan.Zero;
-                    CurrentDuration = TimeSpan.FromMilliseconds(Playback.GetDuration<MetricTimeSpan>().TotalMilliseconds);
-
-                    Playback.EventPlayed += GetEventPlayedHandler;
-                    Playback.Finished += GetPlaybackFinishedHandler;
-
-                    Playback.Start();
-                }
-                catch (Exception)
-                {
-                    logger.LogError("Error during playback of Track {FileName}", trackPath);
-                    PlayerErrorMessage?.Invoke($"Error playing track '{track}'.");
-                    throw;
-                }
-
-                StateChanged?.Invoke();
-            });
+            StateChanged?.Invoke();
         }
 
         private void InitializeOutputDevices()
@@ -361,7 +356,7 @@ namespace MidiJukebox.Services
         }
 
         public List<string> GetOutputDeviceNames() => OutputDevice.GetAll().Select(d => d.Name).Order().Distinct().ToList();
-        
+
         public List<string> GetUnavailableOutputDeviceNames()
         {
             HashSet<string> availableDevices = GetOutputDeviceNames().ToHashSet();
