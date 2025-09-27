@@ -1,0 +1,27 @@
+﻿@inject MidiPlayer Player
+
+<h6>MIDI Output Devices</h6>
+
+<ul>
+    @foreach (var device in AvailableDevices)
+    {
+        <li class="text-success">@device</li>
+    }
+
+    @foreach (var device in UnavailableDevices)
+    {
+        <li class="text-danger">@device</li>
+    }
+</ul>
+
+@code
+{
+    public List<string> AvailableDevices { get; set; } = [];
+    public List<string> UnavailableDevices { get; set; } = [];
+
+    protected override void OnInitialized()
+    {
+        AvailableDevices = Player.GetOutputDeviceNames();
+        UnavailableDevices = Player.GetUnavailableOutputDeviceNames();
+    }
+}

@@ -360,6 +360,15 @@ namespace MidiJukebox.Services
             StateChanged?.Invoke();
         }
 
+        public List<string> GetOutputDeviceNames() => OutputDevice.GetAll().Select(d => d.Name).Order().Distinct().ToList();
+        
+        public List<string> GetUnavailableOutputDeviceNames()
+        {
+            HashSet<string> availableDevices = GetOutputDeviceNames().ToHashSet();
+
+            return options.Value.MidiDeviceChannelRedirects.Keys.Where(d => !availableDevices.Contains(d)).ToList();
+        }
+
         public void Dispose()
         {
             Stop();
