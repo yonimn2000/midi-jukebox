@@ -17,6 +17,7 @@ namespace MidiJukebox.Services
         private Playback? Playback { get; set; }
         private OutputDevice? FallbackDevice { get; set; }
         private Dictionary<int, List<OutputDevice>>? ChannelOutputDevices { get; set; }
+        private IDisposable? OptionsChangeToken { get; set; }
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
         public bool Loop { get; set; } = true;
@@ -43,6 +44,8 @@ namespace MidiJukebox.Services
         public void Play(Track track)
         {
             Stop();
+
+            OptionsChangeToken = options.OnChange(_ => { if (IsPlaying) Play(track); else Stop(); }); // Re-initialize on options change.
 
             string trackPath = Path.Combine(options.CurrentValue.TrackFolder, track.FileName);
 
@@ -165,6 +168,7 @@ namespace MidiJukebox.Services
 
         public void Stop()
         {
+            OptionsChangeToken?.Dispose();
             CurrentTrack = null;
             CurrentDuration = null;
             CurrentPosition = null;
