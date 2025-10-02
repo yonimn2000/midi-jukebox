@@ -47,6 +47,7 @@
         MidiPlayer.StateChanged += OnPlayerStateChanged;
         MidiPlayer.PlayerInfoMessage += m => Snackbar.Add(m, Severity.Info);
         MidiPlayer.PlayerErrorMessage += m => Snackbar.Add(m, Severity.Error);
+        OnPlayerStateChanged();
     }
 
     private void OnPlayerStateChanged()
