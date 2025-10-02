@@ -10,7 +10,7 @@ using System.Collections.ObjectModel;
 
 namespace MidiJukebox.Services
 {
-    public class MidiPlayer(IOptions<MidiJukeboxOptions> options,
+    public class MidiPlayer(IOptionsMonitor<MidiJukeboxOptions> options,
         IDbContextFactory<AppDbContext> dbContextFactory,
         ILogger<MidiPlayer> logger) : IDisposable
     {
@@ -44,7 +44,7 @@ namespace MidiJukebox.Services
         {
             Stop();
 
-            string trackPath = Path.Combine(options.Value.TrackFolder, track.FileName);
+            string trackPath = Path.Combine(options.CurrentValue.TrackFolder, track.FileName);
 
             // Append the extension of either .mid or .midi if it exists.
             trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
@@ -59,7 +59,7 @@ namespace MidiJukebox.Services
                 return;
             }
 
-            MidiFile midiFile = MidiFile.Read(trackPath);
+            MidiFile midiFile = MidiFile.Read(trackPath).ApplyChannelDelays(options.CurrentValue.MidiDeviceChannelRedirects.Values.SelectMany(d => d).ToDictionary(kv => kv.Key - 1, kv => kv.Value));
 
             CurrentTrack = track;
             StateChanged?.Invoke();
@@ -89,26 +89,26 @@ namespace MidiJukebox.Services
 
         private void InitializeOutputDevices()
         {
-            FallbackDevice = OutputDevice.GetByName(options.Value.MidiFallbackDevice);
+            FallbackDevice = OutputDevice.GetByName(options.CurrentValue.MidiFallbackDevice);
             ChannelOutputDevices = [];
 
-            foreach (KeyValuePair<string, List<int>> deviceChannels in options.Value.MidiDeviceChannelRedirects)
+            foreach (KeyValuePair<string, Dictionary<int, int>> deviceChannels in options.CurrentValue.MidiDeviceChannelRedirects)
             {
-                foreach (int channel in deviceChannels.Value)
+                foreach (KeyValuePair<int, int> channelDelay in deviceChannels.Value)
                 {
                     OutputDevice? outputDevice = OutputDevice.GetAll().FirstOrDefault(d => d.Name == deviceChannels.Key);
 
                     if (outputDevice == null)
                     {
-                        logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", deviceChannels.Key, options.Value.MidiFallbackDevice);
+                        logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", deviceChannels.Key, options.CurrentValue.MidiFallbackDevice);
                         //PlayerErrorMessage?.Invoke($"Could not find output device '{deviceChannels.Key}', defaulting to '{options.Value.MidiFallbackDevice}'.");
                     }
                     else
                     {
-                        if (!ChannelOutputDevices.ContainsKey(channel))
-                            ChannelOutputDevices[channel] = [];
+                        if (!ChannelOutputDevices.ContainsKey(channelDelay.Key))
+                            ChannelOutputDevices[channelDelay.Key] = [];
 
-                        ChannelOutputDevices[channel].Add(outputDevice);
+                        ChannelOutputDevices[channelDelay.Key].Add(outputDevice);
                     }
                 }
             }
@@ -147,9 +147,11 @@ namespace MidiJukebox.Services
 
                 CurrentPosition = TimeSpan.FromMilliseconds(Playback.GetCurrentTime<MetricTimeSpan>().TotalMilliseconds);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 Stop();
+                logger.LogError(ex, "Error during playback of Track {TrackID}", CurrentTrack?.TrackID);
+                PlayerErrorMessage?.Invoke($"Error during playback of track '{CurrentTrack}'.");
             }
         }
 
@@ -361,7 +363,7 @@ namespace MidiJukebox.Services
         {
             HashSet<string> availableDevices = GetOutputDeviceNames().ToHashSet();
 
-            return options.Value.MidiDeviceChannelRedirects.Keys.Where(d => !availableDevices.Contains(d)).ToList();
+            return options.CurrentValue.MidiDeviceChannelRedirects.Keys.Where(d => !availableDevices.Contains(d)).ToList();
         }
 
         public void Dispose()
