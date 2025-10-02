@@ -16,7 +16,7 @@ namespace MidiJukebox.Services
     {
         private Playback? Playback { get; set; }
         private OutputDevice? FallbackDevice { get; set; }
-        private Dictionary<int, List<OutputDevice>>? ChannelOutputDevices { get; set; }
+        private Dictionary<int, OutputDevice>? ChannelOutputDevices { get; set; }
         private IDisposable? OptionsChangeToken { get; set; }
 
         public bool IsPlaying => Playback?.IsRunning ?? false;
@@ -62,12 +62,48 @@ namespace MidiJukebox.Services
                 return;
             }
 
-            MidiFile midiFile = MidiFile.Read(trackPath).ApplyChannelDelays(options.CurrentValue.MidiDeviceChannelRedirects.Values.SelectMany(d => d).ToDictionary(kv => kv.Key - 1, kv => kv.Value));
+            // Verify each channel is only redirected to one device.
+            if (options.CurrentValue.MidiChannelRedirects.GroupBy(r => r.Channel).Any(g => g.Count() > 1))
+            {
+                const string message = "Cannot redirect the same MIDI channel to multiple output devices.";
+                logger.LogError(message);
+                PlayerErrorMessage?.Invoke(message);
+                Dequeue(track);
+                return;
+            }
+
+            // Verify the redirected device-delay pairs are the same across all channels.
+            if (options.CurrentValue.MidiChannelRedirects.GroupBy(r => (r.Device, r.DelayMs ?? 0)).Count() != options.CurrentValue.MidiChannelRedirects.GroupBy(r => r.Device).Count())
+            {
+                const string message = "Cannot have different delays for the same output device.";
+                logger.LogError(message);
+                PlayerErrorMessage?.Invoke(message);
+                Dequeue(track);
+                return;
+            }
+
+            HashSet<string> outputDeviceNames = OutputDevice.GetAll().Select(d => d.Name).ToHashSet();
+            MidiFile midiFile = MidiFile
+                .Read(trackPath)
+                .ApplyChannelDelays(options.CurrentValue.MidiChannelRedirects
+                    .Where(x => (x.DelayMs ?? 0) != 0)
+                    .Where(x => outputDeviceNames.Contains(x.Device))
+                    .ToDictionary(x => x.Channel - 1, x => x.DelayMs!.Value));
 
             CurrentTrack = track;
             StateChanged?.Invoke();
 
-            InitializeOutputDevices();
+            try
+            {
+                InitializeOutputDevices();
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, e.Message);
+                PlayerErrorMessage?.Invoke(e.Message);
+                Dequeue(track);
+                return;
+            }
 
             try
             {
@@ -92,28 +128,31 @@ namespace MidiJukebox.Services
 
         private void InitializeOutputDevices()
         {
-            FallbackDevice = OutputDevice.GetByName(options.CurrentValue.MidiFallbackDevice);
+            Dictionary<string, OutputDevice> outputDevices = OutputDevice.GetAll().ToDictionary(d => d.Name);
+
             ChannelOutputDevices = [];
+            FallbackDevice = outputDevices.GetValueOrDefault(options.CurrentValue.MidiFallbackDevice);
 
-            foreach (KeyValuePair<string, Dictionary<int, int>> deviceChannels in options.CurrentValue.MidiDeviceChannelRedirects)
+            if (FallbackDevice == null)
             {
-                foreach (KeyValuePair<int, int> channelDelay in deviceChannels.Value)
-                {
-                    OutputDevice? outputDevice = OutputDevice.GetAll().FirstOrDefault(d => d.Name == deviceChannels.Key);
+                FallbackDevice = outputDevices.First().Value;
+                logger.LogWarning("Could not find fallback device {Device}, defaulting to {DefaultDevice}", options.CurrentValue.MidiFallbackDevice, FallbackDevice?.Name);
+            }
 
-                    if (outputDevice == null)
-                    {
-                        logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", deviceChannels.Key, options.CurrentValue.MidiFallbackDevice);
-                        //PlayerErrorMessage?.Invoke($"Could not find output device '{deviceChannels.Key}', defaulting to '{options.Value.MidiFallbackDevice}'.");
-                    }
-                    else
-                    {
-                        if (!ChannelOutputDevices.ContainsKey(channelDelay.Key))
-                            ChannelOutputDevices[channelDelay.Key] = [];
+            if (FallbackDevice == null && outputDevices.Count == 0)
+            {
+                const string message = "No MIDI output devices available.";
+                logger.LogError(message);
+                PlayerErrorMessage?.Invoke(message);
+                throw new InvalidOperationException(message);
+            }
 
-                        ChannelOutputDevices[channelDelay.Key].Add(outputDevice);
-                    }
-                }
+            foreach (var midiChannelRedirect in options.CurrentValue.MidiChannelRedirects)
+            {
+                if (outputDevices.TryGetValue(midiChannelRedirect.Device, out OutputDevice? outputDevice))
+                    ChannelOutputDevices[midiChannelRedirect.Channel] = outputDevice;
+                else
+                    logger.LogWarning("Could not find output device {Device}, defaulting to {DefaultDevice}", midiChannelRedirect.Device, FallbackDevice?.Name);
             }
         }
 
@@ -137,9 +176,8 @@ namespace MidiJukebox.Services
                 if (e.Event is ChannelEvent ce)
                 {
                     // MIDI channels are 1-16, DryWetMidi uses 0-15.
-                    if (ChannelOutputDevices?.TryGetValue(ce.Channel + 1, out List<OutputDevice>? devices) ?? false)
-                        foreach (OutputDevice device in devices)
-                            device.SendEvent(ce);
+                    if (ChannelOutputDevices?.TryGetValue(ce.Channel + 1, out OutputDevice? device) ?? false)
+                        device.SendEvent(ce);
                     else
                         FallbackDevice?.SendEvent(ce);
                 }
@@ -162,7 +200,7 @@ namespace MidiJukebox.Services
         {
             FallbackDevice?.TurnAllNotesOff();
 
-            foreach (OutputDevice device in ChannelOutputDevices?.Values.SelectMany(x => x).Distinct() ?? [])
+            foreach (OutputDevice device in ChannelOutputDevices?.Values.Distinct() ?? [])
                 device.TurnAllNotesOff();
         }
 
@@ -176,7 +214,7 @@ namespace MidiJukebox.Services
             Pause();
             FallbackDevice?.Dispose();
 
-            foreach (OutputDevice? device in ChannelOutputDevices?.Values.SelectMany(x => x).Distinct() ?? [])
+            foreach (OutputDevice? device in ChannelOutputDevices?.Values.Distinct() ?? [])
                 device.Dispose();
         }
 
@@ -361,13 +399,13 @@ namespace MidiJukebox.Services
             StateChanged?.Invoke();
         }
 
-        public List<string> GetOutputDeviceNames() => OutputDevice.GetAll().Select(d => d.Name).Order().Distinct().ToList();
+        public List<string> GetOutputDeviceNames() => OutputDevice.GetAll().Select(d => d.Name).Distinct().Order().ToList();
 
         public List<string> GetUnavailableOutputDeviceNames()
         {
             HashSet<string> availableDevices = GetOutputDeviceNames().ToHashSet();
 
-            return options.CurrentValue.MidiDeviceChannelRedirects.Keys.Where(d => !availableDevices.Contains(d)).ToList();
+            return options.CurrentValue.MidiChannelRedirects.Select(r => r.Device).Where(d => !availableDevices.Contains(d)).Distinct().Order().ToList();
         }
 
         public void Dispose()
