@@ -30,8 +30,8 @@ namespace MidiJukebox.Migrations
                     TrackID = table.Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
                     FileName = table.Column<string>(type: "TEXT", nullable: false),
-                    CustomName = table.Column<string>(type: "TEXT", nullable: true),
-                    Duration = table.Column<int>(type: "INTEGER", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    DurationSeconds = table.Column<int>(type: "INTEGER", nullable: false),
                     PianoPercent = table.Column<float>(type: "REAL", nullable: false)
                 },
                 constraints: table =>

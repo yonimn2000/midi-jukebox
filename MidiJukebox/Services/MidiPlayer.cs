@@ -49,11 +49,6 @@ namespace MidiJukebox.Services
 
             string trackPath = Path.Combine(options.CurrentValue.TrackFolder, track.FileName);
 
-            // Append the extension of either .mid or .midi if it exists.
-            trackPath = File.Exists(trackPath + ".mid") ? trackPath + ".mid" :
-                       File.Exists(trackPath + ".midi") ? trackPath + ".midi" :
-                       string.Empty;
-
             if (string.IsNullOrWhiteSpace(trackPath))
             {
                 logger.LogError("Track {TrackID} not found: {FileName}", track.TrackID, track.FileName);
@@ -381,7 +376,7 @@ namespace MidiJukebox.Services
         }
 
         public int? GetQueuePosition() => CurrentTrack == null ? null : TrackQueue.IndexOf(CurrentTrack) + 1;
-        public TimeSpan GetQueueDuration() => TimeSpan.FromSeconds(TrackQueue.Sum(t => t.Duration));
+        public TimeSpan GetQueueDuration() => TimeSpan.FromSeconds(TrackQueue.Sum(t => t.DurationSeconds));
 
         public void CycleLoopState()
         {

@@ -36,7 +36,7 @@ namespace MidiJukebox.Services
                          || f.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
                 .ToHashSet();
 
-            HashSet<string> dbFilesToDelete = filesInDb.Except(files.Select(f => Path.GetFileNameWithoutExtension(f))).ToHashSet();
+            HashSet<string> dbFilesToDelete = filesInDb.Except(files).ToHashSet();
 
             ConcurrentBag<Track> newTracks = [];
 
@@ -46,18 +46,17 @@ namespace MidiJukebox.Services
 
             Parallel.ForEach(files, file =>
             {
-                string fileName = Path.GetFileNameWithoutExtension(file);
-
                 try
                 {
-                    if (!filesInDb.Contains(fileName))
+                    if (!filesInDb.Contains(file))
                     {
                         MidiFile midiFile = MidiFile.Read(file);
 
                         newTracks.Add(new Track
                         {
-                            FileName = fileName,
-                            Duration = (int)Math.Round(GetMidiDuration(midiFile)),
+                            FileName = file,
+                            Name = Path.GetFileNameWithoutExtension(file),
+                            DurationSeconds = (int)Math.Round(GetMidiDuration(midiFile)),
                             PianoPercent = GetChannel1NoteOnPercent(midiFile),
                         });
                     }

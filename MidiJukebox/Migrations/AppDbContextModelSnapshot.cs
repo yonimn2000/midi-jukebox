@@ -61,13 +61,14 @@ namespace MidiJukebox.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("CustomName")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Duration")
+                    b.Property<int>("DurationSeconds")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -87,15 +88,15 @@ namespace MidiJukebox.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MidiJukebox.Entities.Track", "Midi")
+                    b.HasOne("MidiJukebox.Entities.Track", "Track")
                         .WithMany("PlaylistTracks")
                         .HasForeignKey("TrackID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Midi");
-
                     b.Navigation("Playlist");
+
+                    b.Navigation("Track");
                 });
 
             modelBuilder.Entity("MidiJukebox.Entities.Playlist", b =>

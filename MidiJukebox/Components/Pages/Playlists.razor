@@ -13,7 +13,6 @@
              @ref=DataGrid
              Items=@PlaylistsList
              ReadOnly=false
-             Breakpoint=Breakpoint.None
              Dense Hover
              EditMode=DataGridEditMode.Form
              EditTrigger=DataGridEditTrigger.Manual
@@ -36,7 +35,7 @@
         <PropertyColumn Property="p => p.PlaylistTracks.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
         <TemplateColumn Title="Duration" Editable=false>
             <CellTemplate Context=duration>
-                @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Track.Duration))
+                @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Track.DurationSeconds))
             </CellTemplate>
         </TemplateColumn>
         <TemplateColumn Editable=false>
