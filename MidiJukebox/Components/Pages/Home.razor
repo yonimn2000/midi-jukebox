@@ -6,9 +6,19 @@
 
 <PageTitle>Home</PageTitle>
 
-<MudDataGrid T=Track VirtualizeServerData=ServerDataFunc Virtualize Filterable FixedHeader SortMode=SortMode.Multiple Height="70vh" ItemSize="60f" @ref=Table>
+<MudDataGrid T=Track 
+             VirtualizeServerData=ServerDataFunc
+             Virtualize 
+             Filterable 
+             FixedHeader 
+             Dense
+             Breakpoint=Breakpoint.None
+             SortMode=SortMode.Multiple 
+             Height="calc(95vh - 230px)" 
+             ItemSize="60f" 
+             @ref=Table>
     <ToolBarContent>
-        <MudText Typo=Typo.h6>Files</MudText>
+        <MudText Typo=Typo.h6>Tracks</MudText>
         <MudSpacer />
         <MudTextField T=string @bind-Value=SearchString
                       TextChanged=@(s => OnSearch(s))
@@ -44,13 +54,13 @@
                 </MudMenu>
             </CellTemplate>
         </TemplateColumn>
-        <PropertyColumn Property="t => t.Name" Title="Name" />
-        <PropertyColumn Property="t => t.DurationSeconds" Title="Duration">
+        <PropertyColumn Property="t => t.Name" Title="Name" Filterable=false />
+        <PropertyColumn Property="t => t.DurationSeconds" Title="Duration" Editable=false>
             <CellTemplate>
                 @context.Item.DurationString
             </CellTemplate>
         </PropertyColumn>
-        <PropertyColumn Property="t => t.PianoPercent" Format="P0" Title="Piano" />
+        <PropertyColumn Property="t => t.PianoPercent" Format="P0" Title="Piano" Editable=false />
     </Columns>
     <RowLoadingContent>
         <tr class="mud-table-row">
