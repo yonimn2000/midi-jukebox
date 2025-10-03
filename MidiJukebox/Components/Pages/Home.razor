@@ -50,6 +50,10 @@
                     <MudMenuItem OnClick="(m => Layout.OpenAddToPlaylistDialog(context.Item))">
                         <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
                     </MudMenuItem>
+
+                    <MudMenuItem OnClick="(m => Layout.OpenEditTrackNameDialog(context.Item))">
+                        <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-2" /> Edit
+                    </MudMenuItem>
                 </MudMenu>
             </CellTemplate>
         </TemplateColumn>

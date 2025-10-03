@@ -1,0 +1,56 @@
+﻿@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject ISnackbar Snackbar
+
+<MudDialog ContentStyle="width: 400px;">
+    <TitleContent>
+        <MudText Typo=Typo.h6>Edit Track Name</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        <MudTextField T=string @bind-Value=NewTrackName Required />
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color=Color.Secondary Variant=Variant.Text OnClick=Cancel>Cancel</MudButton>
+        <MudButton Color=Color.Primary Variant=Variant.Filled OnClick=Confirm>Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code
+{
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    [Parameter]
+    [EditorRequired]
+    public Track Track { get; set; } = default!;
+
+    private string NewTrackName { get; set; } = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        NewTrackName = Track.Name;
+    }
+
+    private async Task Confirm()
+    {
+        if (string.IsNullOrWhiteSpace(NewTrackName))
+        {
+            Snackbar.Add("Track name cannot be empty", Severity.Error);
+            return;
+        }
+
+        if (NewTrackName != Track.Name)
+        {
+            Track.Name = NewTrackName;
+            Db.Tracks.Update(Track);
+            await Db.SaveChangesAsync();
+        }
+
+        Snackbar.Add("Track name updated", Severity.Success);
+        MudDialog?.Close();
+    }
+
+    private void Cancel() => MudDialog?.Cancel();
+}

@@ -33,6 +33,10 @@ else
                         <MudMenuItem OnClick="(m => RemoveFromPlaylist(item))">
                             <MudIcon Icon="@Icons.Material.Filled.PlaylistRemove" Class="mr-2" /> Remove from playlist
                         </MudMenuItem>
+
+                        <MudMenuItem OnClick="(m => Layout.OpenEditTrackNameDialog(item.Track))">
+                            <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-2" /> Edit
+                        </MudMenuItem>
                     </MudMenu>
 
                     <MudText Typo="Typo.caption" Color="Color.Secondary">@item.Track.DurationString</MudText>
@@ -45,6 +49,9 @@ else
 
 @code
 {
+    [CascadingParameter]
+    public MainLayout Layout { get; set; } = default!;
+
     [Parameter]
     [EditorRequired]
     public Playlist Playlist { get; set; } = default!;

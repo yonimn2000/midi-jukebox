@@ -3,8 +3,11 @@
 @inject ISnackbar Snackbar
 
 <MudDialog>
-    <DialogContent>
+    <TitleContent>
         <MudText Typo=Typo.h6>Playlists with track</MudText>
+    </TitleContent>
+
+    <DialogContent>
         <MudList SelectionMode=SelectionMode.MultiSelection @bind-SelectedValues=SelectedPlaylists>
             @foreach (Playlist playlist in AllPlaylists)
             {

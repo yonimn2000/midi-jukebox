@@ -68,4 +68,11 @@
         var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
         var result = await dialog.Result;
     }
+
+    public async Task OpenEditTrackNameDialog(Track track)
+    {
+        var parameters = new DialogParameters<EditTrackNameDialog> { { x => x.Track, track } };
+        var dialog = await DialogService.ShowAsync<EditTrackNameDialog>(null, parameters);
+        var result = await dialog.Result;
+    }
 }
