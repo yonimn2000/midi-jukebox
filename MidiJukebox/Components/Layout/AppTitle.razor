@@ -1,0 +1,7 @@
+﻿<PageTitle>Piano Jukebox@(string.IsNullOrWhiteSpace(Title) ? "" : (" - " + Title))</PageTitle>
+
+@code
+{
+    [Parameter]
+    public string? Title { get; set; }
+}
