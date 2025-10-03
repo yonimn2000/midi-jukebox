@@ -1,5 +1,8 @@
 ﻿using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
+using MudBlazor;
+using System.Linq;
+using System.Linq.Expressions;
 
 namespace MidiJukebox.Classes
 {
@@ -106,6 +109,52 @@ namespace MidiJukebox.Classes
             }
 
             return result;
+        }
+
+        public static IQueryable<T> ApplyMudFilters<T>(this IQueryable<T> query, IEnumerable<IFilterDefinition<T>>? filters)
+        {
+            foreach (var filter in filters ?? [])
+            {
+                var expr = FilterExpressionGenerator.GenerateExpression(filter,
+                            new FilterOptions { FilterCaseSensitivity = DataGridFilterCaseSensitivity.Ignore });
+                query = query.Where(expr);
+            }
+
+            return query;
+        }
+
+        public static IQueryable<T> ApplyMudSorts<T>(this IQueryable<T> query, IEnumerable<SortDefinition<T>>? sortDefs)
+        {
+            if (sortDefs == null || !sortDefs.Any())
+                return query;
+
+            IOrderedQueryable<T>? ordered = null;
+
+            foreach (var def in sortDefs)
+            {
+                if (!string.IsNullOrWhiteSpace(def.SortBy))
+                {
+                    var param = Expression.Parameter(typeof(T), "x");
+                    var body = Expression.PropertyOrField(param, def.SortBy);
+                    var converted = Expression.Convert(body, typeof(object));
+                    var lambda = Expression.Lambda<Func<T, object?>>(converted, param);
+
+                    if (ordered == null)
+                    {
+                        ordered = def.Descending
+                            ? query.OrderByDescending(lambda)
+                            : query.OrderBy(lambda);
+                    }
+                    else
+                    {
+                        ordered = def.Descending
+                            ? ordered.ThenByDescending(lambda)
+                            : ordered.ThenBy(lambda);
+                    }
+                }
+            }
+
+            return ordered ?? query;
         }
     }
 }

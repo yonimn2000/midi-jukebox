@@ -6,95 +6,102 @@
 
 <PageTitle>Home</PageTitle>
 
-<MudTable ServerData=ServerReload Dense Hover Striped Breakpoint=Breakpoint.None @ref=Table>
+<MudDataGrid T=Track VirtualizeServerData=ServerDataFunc Virtualize Filterable FixedHeader SortMode=SortMode.Multiple Height="70vh" ItemSize="60f" @ref=Table>
     <ToolBarContent>
         <MudText Typo=Typo.h6>Files</MudText>
         <MudSpacer />
         <MudTextField T=string @bind-Value=SearchString
                       TextChanged=@(s => OnSearch(s))
                       Immediate
-                      Clearable
+                      InputType=InputType.Search
                       Placeholder="Search"
                       Adornment=Adornment.Start
                       AdornmentIcon=@Icons.Material.Filled.Search
                       Class="mt-0" />
     </ToolBarContent>
-    <HeaderContent>
-        <MudTh><MudTableSortLabel SortLabel="Name" T=Track>Name</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel SortLabel="Duration" T=Track>Duration</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel SortLabel="Piano" T=Track>Piano</MudTableSortLabel></MudTh>
-        <MudTh></MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="Name">@GetDisplayName(context)</MudTd>
-        <MudTd DataLabel="Duration">@context.DurationString</MudTd>
-        <MudTd DataLabel="Piano">@GetPianoPercentString(context)</MudTd>
-        <MudTd DataLabel="Actions">
-            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
-                <MudMenuItem OnClick="(m => Player.PlayNow(context))">
-                    <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
-                </MudMenuItem>
-
-                @if (Player.CurrentTrack != null)
-                {
-                    <MudMenuItem OnClick="(m => Player.EnqueueNext(context))">
-                        <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+    <Columns>
+        <TemplateColumn Editable=false>
+            <CellTemplate>
+                <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size=Size.Small AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                    <MudMenuItem OnClick="(m => Player.PlayNow(context.Item))">
+                        <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                     </MudMenuItem>
-                }
 
-                <MudMenuItem OnClick="(m => Player.EnqueueLast(context))">
-                    <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
-                </MudMenuItem>
+                    @if (Player.CurrentTrack != null)
+                    {
+                        <MudMenuItem OnClick="(m => Player.EnqueueNext(context.Item))">
+                            <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+                        </MudMenuItem>
+                    }
 
-                <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context))">
-                    <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
-                </MudMenuItem>
-            </MudMenu>
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
-        <MudText>No matching records found</MudText>
-    </NoRecordsContent>
-    <LoadingContent>
-        <MudText>Loading...</MudText>
-    </LoadingContent>
-    <PagerContent>
-        <MudTablePager />
-    </PagerContent>
-</MudTable>
+                    <MudMenuItem OnClick="(m => Player.EnqueueLast(context.Item))">
+                        <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
+                    </MudMenuItem>
+
+                    <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context.Item))">
+                        <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
+                    </MudMenuItem>
+                </MudMenu>
+            </CellTemplate>
+        </TemplateColumn>
+        <PropertyColumn Property="t => t.CustomName ?? t.FileName" Title="Name">
+            <CellTemplate>
+                @context.Item.DisplayName
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="t => t.Duration" Title="Duration">
+            <CellTemplate>
+                @context.Item.DurationString
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="t => t.PianoPercent" Format="P0" Title="Piano" />
+    </Columns>
+    <RowLoadingContent>
+        <tr class="mud-table-row">
+            <td class="mud-table-cell" colspan="1000">
+                Loading...
+            </td>
+        </tr>
+    </RowLoadingContent>
+</MudDataGrid>
 
 @code
 {
-    private MudTable<Track> Table { get; set; } = default!;
+    private MudDataGrid<Track> Table { get; set; } = default!;
     private string? SearchString { get; set; }
     private System.Timers.Timer? DebounceTimer { get; set; }
 
-    private async Task<TableData<Track>> ServerReload(TableState state, CancellationToken token)
+    private async Task<GridData<Track>> ServerDataFunc(GridStateVirtualize<Track> state, CancellationToken token)
     {
-        HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
-            : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .ToHashSet();
-
-        IQueryable<Track> data = Db.Tracks
-            .Where(m => searchTokens.All(token => (m.CustomName ?? m.FileName).ToLower().Contains(token)));
-
-        data = state.SortLabel switch
+        try
         {
-            "Name" => data.OrderByDirection(state.SortDirection, m => (m.CustomName ?? m.FileName).ToLower()),
-            "Duration" => data.OrderByDirection(state.SortDirection, m => m.Duration),
-            "Piano" => data.OrderByDirection(state.SortDirection, m => m.PianoPercent),
-            _ => data
-                    .OrderByDescending(m => m.PianoPercent)
-                    .ThenByDescending(m => m.Duration)
-                    .ThenBy(m => (m.CustomName ?? m.FileName).ToLower()),
-        };
+            HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
+                : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+                    .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .ToHashSet();
 
-        return new TableData<Track>()
+            IQueryable<Track> data = Db.Tracks
+                .Where(m => searchTokens.All(token => (m.CustomName ?? m.FileName).ToLower().Contains(token)))
+                .OrderByDescending(m => m.PianoPercent)
+                .ThenByDescending(m => m.Duration)
+                .ThenBy(m => (m.CustomName ?? m.FileName).ToLower())
+                .ApplyMudFilters(state.FilterDefinitions)
+                .ApplyMudSorts(state.SortDefinitions);
+
+            return new GridData<Track>()
+            {
+                TotalItems = await data.CountAsync(),
+                Items = await data.Skip(state.StartIndex).Take(state.Count).ToListAsync(),
+            };
+        }
+        catch (TaskCanceledException)
         {
-            TotalItems = await data.CountAsync(),
-            Items = await data.Skip(state.Page * state.PageSize).Take(state.PageSize).ToListAsync(),
-        };
+            return new GridData<Track>
+            {
+                Items = [],
+                TotalItems = 0
+            };
+        }
     }
 
     private void OnSearch(string text)
