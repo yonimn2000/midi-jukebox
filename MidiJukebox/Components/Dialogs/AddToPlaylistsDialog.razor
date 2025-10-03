@@ -1,14 +1,19 @@
 ﻿@using Microsoft.EntityFrameworkCore
 @inject AppDbContext Db
+@inject ISnackbar Snackbar
 
 <MudDialog>
     <DialogContent>
-        <MudText Typo=Typo.h6>Add song to playlists</MudText>
+        <MudText Typo=Typo.h6>Playlists with track</MudText>
         <MudList SelectionMode=SelectionMode.MultiSelection @bind-SelectedValues=SelectedPlaylists>
             @foreach (Playlist playlist in AllPlaylists)
             {
                 <MudListItem Value=@playlist.PlaylistID>@playlist.Name</MudListItem>
             }
+
+            <MudListItem T=int Value=0>
+                <MudTextField T=string @bind-Value=NewPlaylistName Placeholder="New playlist name" Adornment=Adornment.Start />
+            </MudListItem>
         </MudList>
     </DialogContent>
 
@@ -29,6 +34,7 @@
 
     private List<Playlist> AllPlaylists { get; set; } = new();
     private IReadOnlyCollection<int> SelectedPlaylists { get; set; } = new HashSet<int>();
+    private string NewPlaylistName { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -47,7 +53,7 @@
 
         Db.PlaylistTracks.RemoveRange(existing.Where(ps => !SelectedPlaylists.Contains(ps.PlaylistID)));
 
-        foreach (var pid in SelectedPlaylists.Except(existing.Select(ps => ps.PlaylistID)))
+        foreach (var pid in SelectedPlaylists.Where(p => p > 0).Except(existing.Select(ps => ps.PlaylistID)))
         {
             Db.PlaylistTracks.Add(new PlaylistTrack
             {
@@ -57,7 +63,16 @@
             });
         }
 
+        if (!string.IsNullOrWhiteSpace(NewPlaylistName) && SelectedPlaylists.Contains(0))
+        {
+            Playlist newPlaylist = new Playlist { Name = NewPlaylistName.Trim() };
+
+            Db.Playlists.Add(newPlaylist);
+            newPlaylist.PlaylistTracks.Add(new PlaylistTrack { TrackID = Track.TrackID });
+        }
+
         await Db.SaveChangesAsync();
+        Snackbar.Add($"Updated playlists for '{Track.Name}'", Severity.Success);
         MudDialog?.Close();
     }
 
