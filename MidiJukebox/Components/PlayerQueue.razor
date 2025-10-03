@@ -35,20 +35,23 @@
                     }
 
                     <MudMenu Icon=@icon Size=Size.Small Color=iconColor>
-                        <MudMenuItem OnClick="() => Player.Dequeue(track)">
-                            <MudIcon Icon="@Icons.Material.Filled.PlaylistRemove" Class="mr-2" /> Remove
-                        </MudMenuItem>
-
-                        @if (Player.CurrentTrack != null)
+                        @if (!isCurrentTrack)
                         {
-                            <MudMenuItem OnClick="(m => Player.EnqueueNext(track))">
-                                <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+                            <MudMenuItem OnClick="() => Player.Dequeue(track)">
+                                <MudIcon Icon="@Icons.Material.Filled.PlaylistRemove" Class="mr-2" /> Remove
+                            </MudMenuItem>
+
+                            @if (Player.CurrentTrack != null)
+                            {
+                                <MudMenuItem OnClick="(m => Player.EnqueueNext(track))">
+                                    <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+                                </MudMenuItem>
+                            }
+
+                            <MudMenuItem OnClick="(m => Player.EnqueueLast(track))">
+                                <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                             </MudMenuItem>
                         }
-
-                        <MudMenuItem OnClick="(m => Player.EnqueueLast(track))">
-                            <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
-                        </MudMenuItem>
 
                         <MudMenuItem OnClick="(m => Layout.OpenAddToPlaylistDialog(track))">
                             <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist

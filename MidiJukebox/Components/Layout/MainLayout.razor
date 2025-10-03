@@ -8,41 +8,41 @@
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar>
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-        Piano Jukebox
-        <MudSpacer />
-        <ServerInfo />
-    </MudAppBar>
-    <MudDrawer @bind-Open=DrawerOpen>
-        <MudNavMenu>
-            <MudNavLink Icon=@Icons.Material.Filled.Home Href="/" Match="NavLinkMatch.All">Home</MudNavLink>
-            <MudNavLink Icon=@Icons.Material.Filled.PlaylistPlay Href="/Playlists" Match="NavLinkMatch.Prefix">Playlists</MudNavLink>
-            <MudNavLink Icon=@Icons.Material.Filled.KeyboardCommandKey Href="/Tools" Match="NavLinkMatch.Prefix">Tools</MudNavLink>
-        </MudNavMenu>
+    <CascadingValue Value=this>
+        <MudAppBar>
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+                Piano Jukebox
+            <MudSpacer />
+            <ServerInfo />
+        </MudAppBar>
+        <MudDrawer @bind-Open=DrawerOpen>
+            <MudNavMenu>
+                <MudNavLink Icon=@Icons.Material.Filled.Home Href="/" Match="NavLinkMatch.All">Home</MudNavLink>
+                <MudNavLink Icon=@Icons.Material.Filled.PlaylistPlay Href="/Playlists" Match="NavLinkMatch.Prefix">Playlists</MudNavLink>
+                <MudNavLink Icon=@Icons.Material.Filled.KeyboardCommandKey Href="/Tools" Match="NavLinkMatch.Prefix">Tools</MudNavLink>
+            </MudNavMenu>
 
-        <hr />
-        <PlayerQueue />
-        <div style="padding-bottom:7rem" />
-    </MudDrawer>
+            <hr />
+            <PlayerQueue />
+            <div style="padding-bottom:7rem" />
+        </MudDrawer>
 
-    <MudMainContent>
-        <MudContainer Class="content" MaxWidth=MaxWidth.Medium>
-            <CascadingValue Value=this>
+        <MudMainContent>
+            <MudContainer Class="content" MaxWidth=MaxWidth.Medium>
                 @Body
-            </CascadingValue>
-        </MudContainer>
-    </MudMainContent>
+            </MudContainer>
+        </MudMainContent>
 
-    <div class="player-container">
-        <Player />
-    </div>
+        <div class="player-container">
+            <Player />
+        </div>
 
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="" class="reload">Reload</a>
-        <a class="dismiss">🗙</a>
-    </div>
+        <div id="blazor-error-ui">
+            An unhandled error has occurred.
+            <a href="" class="reload">Reload</a>
+            <a class="dismiss">🗙</a>
+        </div>
+    </CascadingValue>
 </MudLayout>
 
 @code
