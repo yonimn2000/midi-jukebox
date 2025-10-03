@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@inject IDialogService DialogService
 
 <AppTitle />
 <MudThemeProvider @ref=MudThemeProvider @bind-IsDarkMode=IsDarkMode />
@@ -27,7 +28,9 @@
 
     <MudMainContent>
         <MudContainer Class="content" MaxWidth=MaxWidth.Medium>
-            @Body
+            <CascadingValue Value=this>
+                @Body
+            </CascadingValue>
         </MudContainer>
     </MudMainContent>
 
@@ -57,5 +60,12 @@
         }
     }
 
-    void DrawerToggle() => DrawerOpen = !DrawerOpen;
+    private void DrawerToggle() => DrawerOpen = !DrawerOpen;
+
+    public async Task OpenAddToPlaylistDialog(Track track)
+    {
+        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.Track, track } };
+        var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
+        var result = await dialog.Result;
+    }
 }

@@ -2,7 +2,6 @@
 @using Microsoft.EntityFrameworkCore
 @inject AppDbContext Db
 @inject MidiPlayer Player
-@inject IDialogService DialogService
 
 <AppTitle Title="Tracks" />
 
@@ -48,7 +47,7 @@
                         <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
                     </MudMenuItem>
 
-                    <MudMenuItem OnClick="(m => OpenAddToPlaylistDialog(context.Item))">
+                    <MudMenuItem OnClick="(m => Layout.OpenAddToPlaylistDialog(context.Item))">
                         <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
                     </MudMenuItem>
                 </MudMenu>
@@ -73,6 +72,9 @@
 
 @code
 {
+    [CascadingParameter]
+    public MainLayout Layout { get; set; } = default!;
+
     private MudDataGrid<Track> Table { get; set; } = default!;
     private string? SearchString { get; set; }
     private System.Timers.Timer? DebounceTimer { get; set; }
@@ -125,12 +127,5 @@
         };
 
         DebounceTimer.Start();
-    }
-
-    private async Task OpenAddToPlaylistDialog(Track track)
-    {
-        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.Track, track } };
-        var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
-        var result = await dialog.Result;
     }
 }
