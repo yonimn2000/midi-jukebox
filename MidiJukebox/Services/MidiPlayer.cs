@@ -283,43 +283,49 @@ namespace MidiJukebox.Services
                 Play(track);
         }
 
-        public void Enqueue(Track track)
+        public void Enqueue(params Track[] tracks)
         {
-            if (!TrackQueue.Contains(track))
+            foreach (Track track in tracks)
+                if (!TrackQueue.Contains(track))
+                    TrackQueue.Add(track);
+
+            if (CurrentTrack == null)
+                PlayQueue();
+        }
+
+        public void EnqueueLast(params Track[] tracks)
+        {
+            foreach (Track track in tracks)
+            {
+                Dequeue(track);
                 TrackQueue.Add(track);
+            }
 
             if (CurrentTrack == null)
                 PlayQueue();
         }
 
-        public void EnqueueLast(Track track)
-        {
-            Dequeue(track);
-            TrackQueue.Add(track);
-
-            if (CurrentTrack == null)
-                PlayQueue();
-        }
-
-        public void EnqueueNext(Track track)
+        public void EnqueueNext(params Track[] tracks)
         {
             if (CurrentTrack == null || !TrackQueue.Contains(CurrentTrack))
             {
-                Enqueue(track);
+                Enqueue(tracks);
                 return;
             }
 
-            Dequeue(track);
+            Dequeue(tracks);
 
-            TrackQueue.Insert(TrackQueue.IndexOf(CurrentTrack) + 1, track); // Insert after current track.
+            foreach (Track track in tracks.Reverse()) // Reverse to maintain order when inserting.
+                TrackQueue.Insert(TrackQueue.IndexOf(CurrentTrack) + 1, track); // Insert after current track.
 
             if (CurrentTrack == null)
                 PlayQueue();
         }
 
-        public void Dequeue(Track track)
+        public void Dequeue(params Track[] tracks)
         {
-            TrackQueue.Remove(track);
+            foreach (Track track in tracks)
+                TrackQueue.Remove(track);
         }
 
         public void ClearQueue()
@@ -350,13 +356,12 @@ namespace MidiJukebox.Services
         {
             using AppDbContext db = dbContextFactory.CreateDbContext();
 
-            db.PlaylistTracks
+            Enqueue(db.PlaylistTracks
                 .Where(pm => pm.PlaylistID == playlistID)
                 .OrderBy(pm => pm.Order)
                 .ThenBy(pm => pm.TrackID)
                 .Select(pm => pm.Track)
-                .ToList()
-                .ForEach(Enqueue);
+                .ToArray());
 
             if (CurrentTrack == null)
                 PlayQueue();

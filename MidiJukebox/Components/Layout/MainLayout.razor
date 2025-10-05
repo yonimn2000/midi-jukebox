@@ -71,9 +71,9 @@
 
     private void DrawerToggle() => DrawerOpen = !DrawerOpen;
 
-    public async Task OpenAddToPlaylistDialog(Track track)
+    public async Task OpenAddToPlaylistDialog(params Track[] tracks)
     {
-        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.Track, track } };
+        var parameters = new DialogParameters<AddToPlaylistsDialog> { { x => x.Tracks, tracks } };
         var dialog = await DialogService.ShowAsync<AddToPlaylistsDialog>(null, parameters);
         var result = await dialog.Result;
     }

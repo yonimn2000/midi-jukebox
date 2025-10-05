@@ -11,6 +11,9 @@
              Filterable 
              FixedHeader 
              Dense
+             SelectOnRowClick=false
+             MultiSelection
+             @bind-SelectedItems=SelectedTracks
              Breakpoint=Breakpoint.None
              SortMode=SortMode.Multiple 
              Height="calc(95vh - 230px)" 
@@ -29,7 +32,29 @@
                       Class="mt-0" />
     </ToolBarContent>
     <Columns>
+        <SelectColumn T=Track />
         <TemplateColumn Editable=false>
+            <HeaderTemplate>
+                @if (SelectedTracks.Any())
+                {
+                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size=Size.Small AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                        @if (Player.CurrentTrack != null)
+                        {
+                            <MudMenuItem OnClick="(m => Player.EnqueueNext(SelectedTracks.ToArray()))">
+                                <MudIcon Icon="@Icons.Material.Filled.PlaylistPlay" Class="mr-2" /> Play next
+                            </MudMenuItem>
+                        }
+
+                        <MudMenuItem OnClick="(m => Player.EnqueueLast(SelectedTracks.ToArray()))">
+                            <MudIcon Icon="@Icons.Material.Filled.QueueMusic" Class="mr-2" /> Play last
+                        </MudMenuItem>
+
+                        <MudMenuItem OnClick="(m => Layout.OpenAddToPlaylistDialog(SelectedTracks.ToArray()))">
+                            <MudIcon Icon="@Icons.Material.Filled.PlaylistAdd" Class="mr-2" /> Add to playlist
+                        </MudMenuItem>
+                    </MudMenu>
+                }
+            </HeaderTemplate>
             <CellTemplate>
                 <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size=Size.Small AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
                     <MudMenuItem OnClick="(m => Player.PlayNow(context.Item))">
@@ -80,6 +105,7 @@
     public MainLayout Layout { get; set; } = default!;
 
     private MudDataGrid<Track> Table { get; set; } = default!;
+    private HashSet<Track> SelectedTracks { get; set; } = [];
     private string? SearchString { get; set; }
     private System.Timers.Timer? DebounceTimer { get; set; }
 

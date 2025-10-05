@@ -4,7 +4,7 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo=Typo.h6>Playlists with track</MudText>
+        <MudText Typo=Typo.h6>Playlists with track@(Tracks.Length == 1 ? "" : "s")</MudText>
     </TitleContent>
 
     <DialogContent>
@@ -33,7 +33,7 @@
 
     [Parameter]
     [EditorRequired]
-    public Track Track { get; set; } = default!;
+    public Track[] Tracks { get; set; } = [];
 
     private List<Playlist> AllPlaylists { get; set; } = new();
     private IReadOnlyCollection<int> SelectedPlaylists { get; set; } = new HashSet<int>();
@@ -43,8 +43,10 @@
     {
         AllPlaylists = await Db.Playlists.Include(p => p.PlaylistTracks).OrderBy(p => p.Name).ToListAsync();
 
+        // Find playlists that contain ALL selected tracks
+        var trackIds = Tracks.Select(t => t.TrackID).ToHashSet();
         var existing = AllPlaylists
-            .Where(p => p.PlaylistTracks.Any(ps => ps.TrackID == Track.TrackID))
+            .Where(p => trackIds.All(tid => p.PlaylistTracks.Any(ps => ps.TrackID == tid)))
             .Select(p => p.PlaylistID);
 
         SelectedPlaylists = new HashSet<int>(existing);
@@ -52,30 +54,58 @@
 
     private async Task Confirm()
     {
-        List<PlaylistTrack> existing = Db.PlaylistTracks.Where(ps => ps.TrackID == Track.TrackID).ToList();
+        var trackIds = Tracks.Select(t => t.TrackID).ToHashSet();
 
-        Db.PlaylistTracks.RemoveRange(existing.Where(ps => !SelectedPlaylists.Contains(ps.PlaylistID)));
-
-        foreach (var pid in SelectedPlaylists.Where(p => p > 0).Except(existing.Select(ps => ps.PlaylistID)))
+        // 1. Add PlaylistTracks for newly selected playlists
+        foreach (var pid in SelectedPlaylists.Where(p => p > 0))
         {
-            Db.PlaylistTracks.Add(new PlaylistTrack
+            foreach (var tid in trackIds)
             {
-                PlaylistID = pid,
-                TrackID = Track.TrackID,
-                Order = Db.PlaylistTracks.Where(ps => ps.PlaylistID == pid).Max(ps => (int?)ps.Order) + 1 ?? 0
-            });
+                bool exists = Db.PlaylistTracks.Any(ps => ps.PlaylistID == pid && ps.TrackID == tid);
+                if (!exists)
+                {
+                    int nextOrder = Db.PlaylistTracks.Where(ps => ps.PlaylistID == pid).Max(ps => (int?)ps.Order) + 1 ?? 0;
+                    Db.PlaylistTracks.Add(new PlaylistTrack
+                    {
+                        PlaylistID = pid,
+                        TrackID = tid,
+                        Order = nextOrder
+                    });
+                }
+            }
         }
 
+        // 2. Remove PlaylistTracks for playlists that previously had ALL tracks but are now unselected
+        var previouslyAllTracksPlaylists = AllPlaylists
+            .Where(p => trackIds.All(tid => p.PlaylistTracks.Any(ps => ps.TrackID == tid)))
+            .Select(p => p.PlaylistID)
+            .ToHashSet();
+
+        var toRemovePlaylists = previouslyAllTracksPlaylists.Except(SelectedPlaylists).ToList();
+
+        if (toRemovePlaylists.Any())
+        {
+            var toRemove = Db.PlaylistTracks
+                .Where(ps => toRemovePlaylists.Contains(ps.PlaylistID) && trackIds.Contains(ps.TrackID))
+                .ToList();
+
+            Db.PlaylistTracks.RemoveRange(toRemove);
+        }
+
+        // 3. Handle new playlist creation
         if (!string.IsNullOrWhiteSpace(NewPlaylistName) && SelectedPlaylists.Contains(0))
         {
             Playlist newPlaylist = new Playlist { Name = NewPlaylistName.Trim() };
-
             Db.Playlists.Add(newPlaylist);
-            newPlaylist.PlaylistTracks.Add(new PlaylistTrack { TrackID = Track.TrackID });
+            foreach (var tid in trackIds)
+            {
+                newPlaylist.PlaylistTracks.Add(new PlaylistTrack { TrackID = tid });
+            }
         }
 
         await Db.SaveChangesAsync();
-        Snackbar.Add($"Updated playlists for '{Track.Name}'", Severity.Success);
+        string trackNames = Tracks.Length == 1 ? $"'{Tracks[0].Name}'" : $"{Tracks.Length} tracks";
+        Snackbar.Add($"Updated playlists for {trackNames}", Severity.Success);
         MudDialog?.Close();
     }
 
