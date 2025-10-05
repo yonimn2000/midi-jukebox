@@ -111,7 +111,6 @@
 
     private async Task<GridData<Track>> ServerDataFunc(GridStateVirtualize<Track> state, CancellationToken token)
     {
-        await Task.Delay(1000, token);
         try
         {
             HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
