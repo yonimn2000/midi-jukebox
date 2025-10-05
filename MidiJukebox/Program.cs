@@ -17,6 +17,7 @@ builder.Services.Configure<MidiJukeboxOptions>(builder.Configuration.GetSection(
 builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddSingleton<MidiScanner>();
 builder.Services.AddSingleton<MidiPlayer>();
+builder.Services.AddHostedService<StartupService>();
 
 var app = builder.Build();
 
@@ -24,9 +25,6 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate(); // Automatically applies any pending migrations
-
-    var player = scope.ServiceProvider.GetRequiredService<MidiScanner>();
-    player.Scan();
 }
 
 // Configure the HTTP request pipeline.
