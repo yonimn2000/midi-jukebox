@@ -1,5 +1,6 @@
 ﻿@inject AppDbContext Db
 @inject MidiPlayer Player
+@inject ISnackbar Snackbar
 
 @if (Playlist.PlaylistTracks.Count == 0)
 {
@@ -7,14 +8,21 @@
 }
 else
 {
-    <MudDropContainer @key=Key T=PlaylistTrack Items=@Playlist.PlaylistTracks.OrderBy(t => t.Order).ThenBy(t => t.PlaylistMidiID) ItemDropped=ItemUpdated ItemsSelector="@((item, dropzone) => item.PlaylistID.ToString() == dropzone)">
+    @if (Playlist.PlaylistTracks.Count > 1)
+    {
+        <MudSwitch T=bool @bind-Value=EnableDragging Color=Color.Primary Size=Size.Small>
+            Enable Drag to Reorder
+        </MudSwitch>
+    }
+
+    <MudDropContainer @key=Key T=PlaylistTrack ItemDisabled="x => !EnableDragging" Items=@Playlist.PlaylistTracks.OrderBy(t => t.Order).ThenBy(t => t.PlaylistMidiID) ItemDropped=ItemUpdated ItemsSelector="@((item, dropzone) => item.PlaylistID.ToString() == dropzone)">
         <ChildContent>
-            <MudDropZone T=PlaylistTrack Identifier=@Playlist.PlaylistID.ToString() AllowReorder />
+            <MudDropZone T=PlaylistTrack Identifier=@Playlist.PlaylistID.ToString() AllowReorder=EnableDragging />
         </ChildContent>
         <ItemRenderer Context=item>
             <MudListItem T=PlaylistTrack Class="px-2 py-0">
                 <MudStack Spacing=2 Row AlignItems="AlignItems.Center">
-                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                    <MudMenu Icon=@Icons.Material.Filled.MoreVert Size=Size.Small AnchorOrigin=Origin.TopRight TransformOrigin=Origin.TopRight>
                         <MudMenuItem OnClick="(m => Player.PlayNow(item.Track))">
                             <MudIcon Icon="@Icons.Material.Filled.PlayArrow" Class="mr-2" /> Play now
                         </MudMenuItem>
@@ -60,6 +68,7 @@ else
     public EventCallback OnPlaylistUpdated { get; set; }
 
     private Guid Key { get; set; } = Guid.NewGuid();
+    private bool EnableDragging { get; set; }
 
     private async Task RefreshList()
     {
@@ -74,6 +83,7 @@ else
         await Db.SaveChangesAsync();
         Playlist.PlaylistTracks.Remove(item);
         await RefreshList();
+        Snackbar.Add($"Removed '{item.Track.Name}' from playlist '{Playlist.Name}'", Severity.Info);
     }
 
     private async Task ItemUpdated(MudItemDropInfo<PlaylistTrack> dropItem)
@@ -89,5 +99,6 @@ else
 
         Db.PlaylistTracks.UpdateRange(Playlist.PlaylistTracks);
         await Db.SaveChangesAsync();
+        Snackbar.Add($"Updated order in playlist '{Playlist.Name}'", Severity.Success);
     }
 }

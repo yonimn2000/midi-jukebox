@@ -1,7 +1,5 @@
 ﻿@page "/Playlists"
 @using Microsoft.EntityFrameworkCore
-@using MidiJukebox.Classes
-@using MidiJukebox.Entities
 @inject AppDbContext Db
 @inject MidiPlayer Player
 @inject IDialogService DialogService
@@ -13,7 +11,8 @@
              @ref=DataGrid
              Items=@PlaylistsList
              ReadOnly=false
-             Dense Hover
+             Dense
+             Breakpoint=Breakpoint.None
              EditMode=DataGridEditMode.Form
              EditTrigger=DataGridEditTrigger.Manual
              CanCancelEdit
@@ -24,23 +23,15 @@
         <MudText Typo=Typo.h6>Playlists</MudText>
         <MudSpacer />
         <MudButton StartIcon=@Icons.Material.Filled.Add
-                   Variant=Variant.Filled
                    Color=Color.Primary
                    OnClick=AddNewPlaylist>Create</MudButton>
     </ToolBarContent>
 
     <Columns>
         <HierarchyColumn T=Playlist ButtonDisabledFunc=@(p => p.PlaylistTracks.Count == 0) />
-        <PropertyColumn Property="p => p.Name" Title="Name" Editable />
-        <PropertyColumn Property="p => p.PlaylistTracks.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
-        <TemplateColumn Title="Duration" Editable=false>
-            <CellTemplate Context=duration>
-                @GetDurationString(duration.Item.PlaylistTracks.Sum(m => m.Track.DurationSeconds))
-            </CellTemplate>
-        </TemplateColumn>
         <TemplateColumn Editable=false>
             <CellTemplate>
-                <MudMenu Icon="@Icons.Material.Filled.MoreVert" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.TopRight">
+                <MudMenu Icon=@Icons.Material.Filled.MoreVert Size=Size.Small AnchorOrigin=Origin.TopRight TransformOrigin=Origin.TopRight>
                     @if (context.Item.PlaylistTracks.Count > 0)
                     {
                         <MudMenuItem OnClick="(m => Player.PlayPlaylist(context.Item.PlaylistID))">
@@ -62,6 +53,13 @@
                 </MudMenu>
             </CellTemplate>
         </TemplateColumn>
+        <PropertyColumn Property="p => p.Name" Title="Name" Editable />
+        <PropertyColumn Property="p => p.PlaylistTracks.Sum(m => m.Track.DurationSeconds)" Title="Duration" Editable=false>
+            <CellTemplate Context=duration>
+                @TimeSpan.FromSeconds(duration.Item.PlaylistTracks.Sum(m => m.Track.DurationSeconds)).ToDurationString()
+            </CellTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="p => p.PlaylistTracks.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
     </Columns>
 
     <ChildRowContent>
@@ -83,8 +81,6 @@
         PlaylistsList = Db.Playlists.OrderBy(p => p.Name).ToList();
         Db.PlaylistTracks.Include(pm => pm.Track).Load();
     }
-
-    private static string GetDurationString(int totalSeconds) => TimeSpan.FromSeconds(totalSeconds).ToString(totalSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
     private async Task AddNewPlaylist()
     {
