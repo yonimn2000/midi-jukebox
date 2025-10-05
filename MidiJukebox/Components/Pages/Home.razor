@@ -17,7 +17,7 @@
              Breakpoint=Breakpoint.None
              SortMode=SortMode.Multiple 
              Height="calc(95vh - 230px)" 
-             ItemSize="60f" 
+             ItemSize=42
              @ref=Table>
     <ToolBarContent>
         <MudText Typo=Typo.h6>Tracks</MudText>
@@ -111,6 +111,7 @@
 
     private async Task<GridData<Track>> ServerDataFunc(GridStateVirtualize<Track> state, CancellationToken token)
     {
+        await Task.Delay(1000, token);
         try
         {
             HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
