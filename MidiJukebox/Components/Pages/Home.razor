@@ -123,7 +123,8 @@
                 .ThenByDescending(m => m.DurationSeconds)
                 .ThenBy(m => m.Name.ToLower())
                 .ApplyMudFilters(state.FilterDefinitions)
-                .ApplyMudSorts(state.SortDefinitions);
+                .ApplyMudSorts(state.SortDefinitions)
+                .Take(500); // Limit to first X results to avoid long query times.
 
             return new GridData<Track>()
             {
