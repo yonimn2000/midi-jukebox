@@ -5,17 +5,20 @@ using Microsoft.Extensions.Options;
 using MidiJukebox.Classes;
 using MidiJukebox.Entities;
 using MidiJukebox.Options;
-using System.Collections.Concurrent;
 
 namespace MidiJukebox.Services
 {
-    public class MidiScanner(IOptions<MidiJukeboxOptions> options, IDbContextFactory<AppDbContext> dbContextFactory, ILogger<MidiScanner> logger)
+    public class MidiScanner(IOptions<MidiJukeboxOptions> options, 
+        IDbContextFactory<AppDbContext> dbContextFactory, 
+        ILogger<MidiScanner> logger)
     {
+        private const int BatchSize = 1000;
+
         public bool IsScanning { get; set; }
 
         public event Action<string>? ScanCompleted;
 
-        public async Task ScanAsync() => await Task.Run(Scan);
+        public Task ScanAsync() => Task.Run(Scan);
 
         public void Scan()
         {
@@ -36,29 +39,50 @@ namespace MidiJukebox.Services
                          || f.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
                 .ToHashSet();
 
-            HashSet<string> dbFilesToDelete = filesInDb.Except(files).ToHashSet();
+            HashSet<string> filesRelative = files
+                .Select(f => Path.GetRelativePath(options.Value.TrackFolder, f))
+                .ToHashSet();
 
-            ConcurrentBag<Track> newTracks = [];
+            HashSet<string> dbFilesToDelete = filesInDb.Except(filesRelative).ToHashSet();
 
             string errorFolder = Path.Combine(options.Value.TrackFolder, "Error");
-
             Directory.CreateDirectory(errorFolder);
+
+            // Prepare for batching
+            List<Track> batch = new List<Track>(BatchSize);
+            int totalAdded = 0;
 
             Parallel.ForEach(files, file =>
             {
                 try
                 {
-                    if (!filesInDb.Contains(file))
+                    string relativeFilePath = Path.GetRelativePath(options.Value.TrackFolder, file);
+
+                    if (!filesInDb.Contains(relativeFilePath))
                     {
                         MidiFile midiFile = MidiFile.Read(file);
 
-                        newTracks.Add(new Track
+                        Track track = new Track
                         {
-                            FileName = file,
+                            FileName = relativeFilePath,
                             Name = Path.GetFileNameWithoutExtension(file),
                             DurationSeconds = (int)Math.Round(GetMidiDuration(midiFile)),
                             PianoPercent = GetChannel1NoteOnPercent(midiFile),
-                        });
+                        };
+
+                        lock (batch)
+                        {
+                            batch.Add(track);
+
+                            if (batch.Count >= BatchSize)
+                            {
+                                // Save batch to DB
+                                db.Tracks.AddRange(batch);
+                                db.SaveChanges();
+                                totalAdded += batch.Count;
+                                batch.Clear();
+                            }
+                        }
                     }
                 }
                 catch (Exception e)
@@ -73,14 +97,22 @@ namespace MidiJukebox.Services
                 }
             });
 
+            // Save any remaining tracks in the last batch
+            if (batch.Count > 0)
+            {
+                db.Tracks.AddRange(batch);
+                db.SaveChanges();
+                totalAdded += batch.Count;
+            }
+
+            // Remove deleted files from DB
             db.Tracks.RemoveRange(db.Tracks.Where(m => dbFilesToDelete.Contains(m.FileName)));
-            db.Tracks.AddRange(newTracks);
             db.SaveChanges();
 
-            logger.LogInformation("Added {NewCount} new tracks. Removed {DeleteCount} tracks from database.", newTracks.Count, dbFilesToDelete.Count);
+            logger.LogInformation("Added {NewCount} new tracks. Removed {DeleteCount} tracks from database.", totalAdded, dbFilesToDelete.Count);
 
             IsScanning = false;
-            ScanCompleted?.Invoke($"Added {newTracks.Count} new tracks." 
+            ScanCompleted?.Invoke($"Added {totalAdded} new tracks."
                 + (dbFilesToDelete.Count == 0 ? "" : $" Removed {dbFilesToDelete.Count} tracks from database."));
         }
 
