@@ -58,6 +58,7 @@
             <CellTemplate Context=duration>
                 @TimeSpan.FromSeconds(duration.Item.PlaylistTracks.Sum(m => m.Track.DurationSeconds)).ToDurationString()
             </CellTemplate>
+            <EditTemplate />
         </PropertyColumn>
         <PropertyColumn Property="p => p.PlaylistTracks.Count" Format="N0" Title="Files" Editable=false><EditTemplate /></PropertyColumn>
     </Columns>
