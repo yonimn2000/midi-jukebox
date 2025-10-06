@@ -1,5 +1,6 @@
 ﻿@page "/"
 @using Microsoft.EntityFrameworkCore
+@using System.Text.RegularExpressions
 @inject AppDbContext Db
 @inject MidiPlayer Player
 
@@ -81,19 +82,17 @@
                 </MudMenu>
             </CellTemplate>
         </TemplateColumn>
-        <PropertyColumn Property="t => t.Name" Title="Name" Filterable=false />
+        <PropertyColumn Property="t => t.Name" Title="Name" Filterable=false>
+            <CellTemplate>@HighlightTerms(context.Item.Name)</CellTemplate>
+        </PropertyColumn>
         <PropertyColumn Property="t => t.DurationSeconds" Title="Duration" Editable=false>
-            <CellTemplate>
-                @context.Item.DurationString
-            </CellTemplate>
+            <CellTemplate>@context.Item.DurationString</CellTemplate>
         </PropertyColumn>
         <PropertyColumn Property="t => t.PianoPercent" Format="P0" Title="Piano" Editable=false />
     </Columns>
     <RowLoadingContent>
         <tr class="mud-table-row">
-            <td class="mud-table-cell" colspan="1000">
-                Loading...
-            </td>
+            <td class="mud-table-cell" colspan="1000">Loading...</td>
         </tr>
     </RowLoadingContent>
     <NoRecordsContent>No tracks found.</NoRecordsContent>
@@ -104,7 +103,7 @@
     [CascadingParameter]
     public MainLayout Layout { get; set; } = default!;
 
-    private const int MaxResults = 500;
+    private const int MaxResults = 250;
     private MudDataGrid<Track> Table { get; set; } = default!;
     private HashSet<Track> SelectedTracks { get; set; } = [];
     private string? SearchString { get; set; }
@@ -155,5 +154,28 @@
         };
 
         DebounceTimer.Start();
+    }
+
+    private MarkupString HighlightTerms(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(SearchString))
+            return (MarkupString)text;
+
+        var tokens = new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Distinct()
+            .ToArray();
+
+        string result = text;
+
+        foreach (string token in tokens)
+        {
+            if (token.Length == 0)
+                continue;
+
+            // Use Regex for case-insensitive replacement
+            result = Regex.Replace(result, Regex.Escape(token), m => $"<b>{m.Value}</b>", RegexOptions.IgnoreCase);
+        }
+        return (MarkupString)result;
     }
 }
