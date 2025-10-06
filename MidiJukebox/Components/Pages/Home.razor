@@ -19,7 +19,7 @@
              Height="calc(95vh - 230px)" 
              @ref=Table>
     <ToolBarContent>
-        <MudText Typo=Typo.h6>Tracks</MudText>
+        <MudText Typo=Typo.h6>@($"Tracks ({TotalResults:N0}{(TotalResults == MaxResults ? "+" : "")})")</MudText>
         <MudSpacer />
         <MudTextField T=string @bind-Value=SearchString
                       TextChanged=@(s => OnSearch(s))
@@ -96,9 +96,7 @@
             </td>
         </tr>
     </RowLoadingContent>
-    <NoRecordsContent>
-        No Tracks found.
-    </NoRecordsContent>
+    <NoRecordsContent>No tracks found.</NoRecordsContent>
 </MudDataGrid>
 
 @code
@@ -106,43 +104,40 @@
     [CascadingParameter]
     public MainLayout Layout { get; set; } = default!;
 
+    private const int MaxResults = 500;
     private MudDataGrid<Track> Table { get; set; } = default!;
     private HashSet<Track> SelectedTracks { get; set; } = [];
     private string? SearchString { get; set; }
     private System.Timers.Timer? DebounceTimer { get; set; }
+    private int TotalResults { get; set; }
 
     private async Task<GridData<Track>> ServerDataFunc(GridStateVirtualize<Track> state, CancellationToken token)
     {
-        try
-        {
-            HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
-                : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
-                    .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                    .ToHashSet();
+        StateHasChanged();
 
-            IQueryable<Track> data = Db.Tracks
-                .Where(m => searchTokens.All(token => m.Name.ToLower().Contains(token)))
-                .OrderByDescending(m => m.PianoPercent)
-                .ThenByDescending(m => m.DurationSeconds)
-                .ThenBy(m => m.Name.ToLower())
-                .ApplyMudFilters(state.FilterDefinitions)
-                .ApplyMudSorts(state.SortDefinitions)
-                .Take(500); // Limit to first X results to avoid long query times.
+        HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
+            : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .ToHashSet();
 
-            return new GridData<Track>()
-            {
-                TotalItems = await data.CountAsync(),
-                Items = await data.Skip(state.StartIndex).Take(state.Count).ToListAsync(),
-            };
-        }
-        catch (TaskCanceledException)
+        IQueryable<Track> data = Db.Tracks
+            .Where(m => searchTokens.All(token => m.Name.ToLower().Contains(token)))
+            .OrderByDescending(m => m.PianoPercent)
+            .ThenByDescending(m => m.DurationSeconds)
+            .ThenBy(m => m.Name.ToLower())
+            .ApplyMudFilters(state.FilterDefinitions)
+            .ApplyMudSorts(state.SortDefinitions)
+            .Take(MaxResults); // Limit to avoid too large queries.
+
+        TotalResults = await data.CountAsync();
+
+        StateHasChanged();
+
+        return new GridData<Track>()
         {
-            return new GridData<Track>
-            {
-                Items = [],
-                TotalItems = 0
-            };
-        }
+            TotalItems = TotalResults,
+            Items = await data.Skip(state.StartIndex).Take(state.Count).ToListAsync(),
+        };
     }
 
     private void OnSearch(string text)
