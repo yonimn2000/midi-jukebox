@@ -6,22 +6,31 @@
 
 <AppTitle Title="Tracks" />
 
-<MudDataGrid T=Track 
+<MudDataGrid T=Track
              VirtualizeServerData=ServerDataFunc
-             Virtualize 
-             Filterable 
-             FixedHeader 
+             Virtualize
+             FixedHeader
              Dense
              SelectOnRowClick=false
              MultiSelection
              @bind-SelectedItems=SelectedTracks
              Breakpoint=Breakpoint.None
-             SortMode=SortMode.Multiple 
-             Height="calc(95vh - 230px)" 
+             SortMode=SortMode.Multiple
+             Height="calc(95vh - 230px)"
              @ref=Table>
     <ToolBarContent>
         <MudText Typo=Typo.h6>@($"Tracks ({TotalResults:N0}{(TotalResults == MaxResults ? "+" : "")})")</MudText>
         <MudSpacer />
+
+        <!-- Piano Percent Dropdown -->
+        <MudSelect T=float Label="Piano %" @bind-Value=SelectedPianoPercent Class="mr-2" Dense TextChanged=Table.ReloadServerData>
+            <MudSelectItem Value=-1f>All</MudSelectItem>
+            <MudSelectItem Value=0.25f>25%+</MudSelectItem>
+            <MudSelectItem Value=0.5f>50%+</MudSelectItem>
+            <MudSelectItem Value=0.75f>75%+</MudSelectItem>
+            <MudSelectItem Value=1f>100%</MudSelectItem>
+        </MudSelect>
+
         <MudTextField T=string @bind-Value=SearchString
                       TextChanged=@(s => OnSearch(s))
                       Immediate
@@ -30,6 +39,7 @@
                       Adornment=Adornment.Start
                       AdornmentIcon=@Icons.Material.Filled.Search
                       Class="mt-0" />
+
     </ToolBarContent>
     <Columns>
         <SelectColumn T=Track />
@@ -82,7 +92,7 @@
                 </MudMenu>
             </CellTemplate>
         </TemplateColumn>
-        <PropertyColumn Property="t => t.Name" Title="Name" Filterable=false>
+        <PropertyColumn Property="t => t.Name" Title="Name">
             <CellTemplate>@HighlightTerms(context.Item.Name)</CellTemplate>
         </PropertyColumn>
         <PropertyColumn Property="t => t.DurationSeconds" Title="Duration" Editable=false>
@@ -110,17 +120,21 @@
     private System.Timers.Timer? DebounceTimer { get; set; }
     private int TotalResults { get; set; }
 
+    // Dropdown selections
+    private float SelectedPianoPercent { get; set; } = 0.25f;
+
     private async Task<GridData<Track>> ServerDataFunc(GridStateVirtualize<Track> state, CancellationToken token)
     {
         StateHasChanged();
 
-        HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? [] 
+        HashSet<string> searchTokens = string.IsNullOrWhiteSpace(SearchString) ? []
             : new string(SearchString.ToLower().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .ToHashSet();
 
         IQueryable<Track> data = Db.Tracks
             .Where(m => searchTokens.All(token => m.Name.ToLower().Contains(token)))
+            .Where(m => SelectedPianoPercent < 0 || m.PianoPercent >= SelectedPianoPercent)
             .OrderByDescending(m => m.PianoPercent)
             .ThenByDescending(m => m.DurationSeconds)
             .ThenBy(m => m.Name.ToLower())
