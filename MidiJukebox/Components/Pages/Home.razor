@@ -16,7 +16,7 @@
              @bind-SelectedItems=SelectedTracks
              Breakpoint=Breakpoint.None
              SortMode=SortMode.Multiple
-             Height="calc(95vh - 350px)"
+             Height="calc(95vh - 360px)"
              @ref=Table>
 
     <ToolBarContent>
@@ -251,9 +251,15 @@
             if (token.Length == 0)
                 continue;
 
-            // Use Regex for case-insensitive replacement
-            result = Regex.Replace(result, Regex.Escape(token), m => $"<b>{m.Value}</b>", RegexOptions.IgnoreCase);
+            // Use a temporary marker to avoid nested replacements
+            string markerStart = "\u0001";
+            string markerEnd = "\u0002";
+            result = Regex.Replace(result, Regex.Escape(token), m => $"{markerStart}{m.Value}{markerEnd}", RegexOptions.IgnoreCase);
         }
+
+        // Replace markers with <b> tags
+        result = result.Replace("\u0001", "<b>").Replace("\u0002", "</b>");
+
         return (MarkupString)result;
     }
 }
