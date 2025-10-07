@@ -16,30 +16,83 @@
              @bind-SelectedItems=SelectedTracks
              Breakpoint=Breakpoint.None
              SortMode=SortMode.Multiple
-             Height="calc(95vh - 230px)"
+             Height="calc(95vh - 350px)"
              @ref=Table>
+
     <ToolBarContent>
-        <MudText Typo=Typo.h6>@($"Tracks ({TotalResults:N0}{(TotalResults == MaxResults ? "+" : "")})")</MudText>
-        <MudSpacer />
+        <div class="row px-3">
+            <MudText Class="col-12 mb-2 px-0" Typo=Typo.h6>
+                Tracks
+                <small>(@($"{TotalResults:N0}{(TotalResults == MaxResults ? "+" : "")}"))</small>
+            </MudText>
 
-        <!-- Piano Percent Dropdown -->
-        <MudSelect T=float Label="Piano %" @bind-Value=SelectedPianoPercent Class="mr-2" Dense TextChanged=Table.ReloadServerData>
-            <MudSelectItem Value=-1f>All</MudSelectItem>
-            <MudSelectItem Value=0.25f>25%+</MudSelectItem>
-            <MudSelectItem Value=0.5f>50%+</MudSelectItem>
-            <MudSelectItem Value=0.75f>75%+</MudSelectItem>
-            <MudSelectItem Value=1f>100%</MudSelectItem>
-        </MudSelect>
+            <!-- Search Field Row -->
+            <MudTextField T=string @bind-Value=SearchString
+                          TextChanged=@(s => OnSearch(s))
+                          Immediate
+                          Label="Search"
+                          InputType=InputType.Search
+                          Placeholder="Start typing..."
+                          Adornment=Adornment.Start
+                          AdornmentIcon=@Icons.Material.Filled.Search
+                          Class="col-6 px-3 mb-3" />
 
-        <MudTextField T=string @bind-Value=SearchString
-                      TextChanged=@(s => OnSearch(s))
-                      Immediate
-                      InputType=InputType.Search
-                      Placeholder="Search"
-                      Adornment=Adornment.Start
-                      AdornmentIcon=@Icons.Material.Filled.Search
-                      Class="mt-0" />
+            <div class="col-6 mb-3">
+                <!-- Piano Percent Dropdown -->
+                <MudSelect T=float
+                           Label="Piano %"
+                           FullWidth
+                           @bind-Value=SelectedPianoPercent
+                           Dense
+                           Adornment=Adornment.Start
+                           AdornmentIcon=@Icons.Material.Filled.Piano
+                           TextChanged=Table.ReloadServerData>
+                    <MudSelectItem Value=-1f>All</MudSelectItem>
+                    <MudSelectItem Value=0.25f>25%+</MudSelectItem>
+                    <MudSelectItem Value=0.5f>50%+</MudSelectItem>
+                    <MudSelectItem Value=0.75f>75%+</MudSelectItem>
+                    <MudSelectItem Value=1f>100%</MudSelectItem>
+                </MudSelect>
+            </div>
 
+            <div class="col-6">
+                <!-- Min Duration Dropdown -->
+                <MudSelect T=int
+                           Label="Min Duration"
+                           FullWidth
+                           @bind-Value=SelectedMinDuration
+                           Dense
+                           Adornment=Adornment.Start
+                           AdornmentIcon=@Icons.Material.Filled.Add
+                           TextChanged=Table.ReloadServerData>
+                    <MudSelectItem Value=0>Any</MudSelectItem>
+                    <MudSelectItem Value=1>1 min</MudSelectItem>
+                    <MudSelectItem Value=3>3 min</MudSelectItem>
+                    <MudSelectItem Value=5>5 min</MudSelectItem>
+                    <MudSelectItem Value=10>10 min</MudSelectItem>
+                    <MudSelectItem Value=20>20 min</MudSelectItem>
+                </MudSelect>
+            </div>
+
+            <div class="col-6">
+                <!-- Max Duration Dropdown -->
+                <MudSelect T=int
+                           Label="Max Duration"
+                           FullWidth
+                           @bind-Value=SelectedMaxDuration
+                           Dense
+                           Adornment=Adornment.Start
+                           AdornmentIcon=@Icons.Material.Filled.Remove
+                           TextChanged=Table.ReloadServerData>
+                    <MudSelectItem Value=0>Any</MudSelectItem>
+                    <MudSelectItem Value=1>1 min</MudSelectItem>
+                    <MudSelectItem Value=3>3 min</MudSelectItem>
+                    <MudSelectItem Value=5>5 min</MudSelectItem>
+                    <MudSelectItem Value=10>10 min</MudSelectItem>
+                    <MudSelectItem Value=20>20 min</MudSelectItem>
+                </MudSelect>
+            </div>
+        </div>
     </ToolBarContent>
     <Columns>
         <SelectColumn T=Track />
@@ -108,6 +161,14 @@
     <NoRecordsContent>No tracks found.</NoRecordsContent>
 </MudDataGrid>
 
+<style>
+    .mud-toolbar {
+        height: unset;
+        padding-top: 16px;
+        padding-bottom: 16px;
+    }
+</style>
+
 @code
 {
     [CascadingParameter]
@@ -122,6 +183,8 @@
 
     // Dropdown selections
     private float SelectedPianoPercent { get; set; } = 0.25f;
+    private int SelectedMinDuration { get; set; } = 1;
+    private int SelectedMaxDuration { get; set; }
 
     private async Task<GridData<Track>> ServerDataFunc(GridStateVirtualize<Track> state, CancellationToken token)
     {
@@ -135,6 +198,7 @@
         IQueryable<Track> data = Db.Tracks
             .Where(m => searchTokens.All(token => m.Name.ToLower().Contains(token)))
             .Where(m => SelectedPianoPercent < 0 || m.PianoPercent >= SelectedPianoPercent)
+            .Where(m => (SelectedMinDuration == 0 || m.DurationSeconds / 60 >= SelectedMinDuration) && (SelectedMaxDuration == 0 || m.DurationSeconds / 60 <= SelectedMaxDuration))
             .OrderByDescending(m => m.PianoPercent)
             .ThenByDescending(m => m.DurationSeconds)
             .ThenBy(m => m.Name.ToLower())
