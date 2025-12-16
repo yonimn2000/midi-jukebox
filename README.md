@@ -29,30 +29,21 @@ play MIDI files on the piano. The app supports standard player controls, queuing
 
 Settings are read from `appsettings.json`. Relevant keys are under the `MidiJukebox` section. Example (trimmed):
 
-``` JSON
+``` JSONC
 {
   "MidiJukebox": {
-    "TrackFolder": "C:\\Midi",
-    "MidiChannelRedirects": [
+    "TrackFolder": "C:\\Midi", // Full path to the folder containing MIDI files. Only files directly in this folder are served; subfolders are ignored.
+    "MidiChannelRedirects": [ // Optional array to redirect a MIDI channel (1-16) to a named MIDI output device. Each entry:
       {
-        "Channel": 1,
-        "Device": "USB2.0-MIDI",
-        "DelayMs": -300
+        "Channel": 1, // MIDI channel number (1-16).
+        "Device": "USB2.0-MIDI", // Target MIDI output device name.
+        "DelayMs": -300 // Integer milliseconds to shift events sent to that device. Use positive or negative values to delay/advance playback to help sync piano and external speakers.
       }
     ],
-    "MidiFallbackDevice": "Microsoft GS Wavetable Synth"
+    "MidiFallbackDevice": "Microsoft GS Wavetable Synth" // Device used for any channels not matched by `MidiChannelRedirects`.
   },
 }
 ```
-
-### Keys
-
-- `TrackFolder`: Full path to the folder containing MIDI files. Only files directly in this folder are served; subfolders are ignored.
-- `MidiChannelRedirects`: Optional array to redirect a MIDI channel (1-16) to a named MIDI output device. Each entry:
-  - `Channel`: MIDI channel number (1-16).
-  - `Device`: Target MIDI output device name.
-  - `DelayMs`: Integer milliseconds to shift events sent to that device. Use positive or negative values to delay/advance playback to help sync piano and external speakers.
-- `MidiFallbackDevice`: Device used for any channels not matched by `MidiChannelRedirects`.
 
 ## Running
 
@@ -81,4 +72,4 @@ This project targets trusted local networks. If exposing beyond a trusted networ
 
 ## License
 
-This project is distributed under the MIT License. See `LICENSE.md`.
+This project is distributed under the MIT License. See [`LICENSE.md`](LICENSE.md).
